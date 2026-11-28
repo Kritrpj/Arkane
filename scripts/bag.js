@@ -133,7 +133,12 @@ async function syncArgon(a, m) {
   try {
     const w = a.items.get(m.weapon), o = a.items.get(m.shield);
     const sets = foundry.utils.deepClone(a.getFlag("enhancedcombathud", "weaponSets") ?? {});
-    sets["1"] = { primary: w?.uuid ?? null, secondary: o?.type === "weapon" ? o.uuid : null };
+    // Argon shows the "secondary" weapon in the BONUS ACTION panel. D&D 2024: an off-hand attack is a Bonus Action only when
+    // BOTH weapons are Light. Otherwise the off-hand weapon is just held (no bonus attack); with an empty main hand it is the main weapon.
+    const light = (i) => !!i?.system?.properties?.has?.("lgt");
+    const ow = o?.type === "weapon" ? o : null;
+    const main = w?.type === "weapon" ? w : ow;
+    sets["1"] = { primary: main?.uuid ?? null, secondary: main && ow && main !== ow && light(main) && light(ow) ? ow.uuid : null };
     await a.setFlag("enhancedcombathud", "weaponSets", sets);
     await a.setFlag("enhancedcombathud", "activeWeaponSet", "1");
     ui.ARGON?.refresh?.();
@@ -429,6 +434,13 @@ export function openBag(actor) {
 }
 
 // GM macro: slot every player character from what they currently have equipped (only those not slotted yet unless force)
+// re-mirror every PC's hands into Argon (used once to move non-Light off-hand weapons out of the Bonus Action panel)
+export async function resyncArgonAll() {
+  if (!game.user.isGM) return 0;
+  let n = 0;
+  for (const a of game.actors.filter((x) => x.type === "character" && x.getFlag(MOD, "pc") && x.getFlag(MOD, "slots"))) { try { await syncArgon(a, slotMap(a)); n++; } catch (e) { console.warn(MOD, "resync argon", a.name, e); } }
+  return n;
+}
 export async function autoSlotAll(force = false) {
   if (!game.user.isGM) return 0;
   let n = 0;

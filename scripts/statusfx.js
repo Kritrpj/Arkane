@@ -5,6 +5,7 @@
 //   สตัน/ตัวชา    -> yellow tint + double gold ring        ถูกจับ/ติดกับ -> brown dashed ring
 //   กลัว          -> violet tint + violet ring             พิษ -> green tint + green ring
 //   ซ่อนตัว       -> half transparent + white dashed ring
+//   เปียกน้ำมัน   -> brownish tint + dark ring with amber dashes   เปียกน้ำ -> blue dashed ring
 // Only the picture on screen changes (never the actor or token data). Each player can switch it off: setting "statusFx".
 const MOD = "arkane-1920s";
 const on = () => { try { return game.settings.get(MOD, "statusFx") !== false; } catch { return true; } };
@@ -14,7 +15,7 @@ const v8 = () => Number(String(globalThis.PIXI?.VERSION ?? "7").split(".")[0]) >
 const ID = {
   sleep: ["unconscious", "asleep", "sleeping"], dead: ["dead"], prone: ["prone"],
   stun: ["stunned", "paralyzed"], held: ["restrained", "grappled"],
-  fear: ["frightened"], poison: ["poisoned"], hide: ["hiding"]
+  fear: ["frightened"], poison: ["poisoned"], hide: ["hiding"], oiled: ["oiled"], wet: ["wet"]
 };
 function states(tok) {
   const st = new Set(); const a = tok?.actor; if (!a) return st;
@@ -82,6 +83,7 @@ function paint(tok) {
     if (st.has("fear")) tint = mulTint(tint, 0xc9b0ff);
     if (st.has("poison")) tint = mulTint(tint, 0xa4e28a);
     if (st.has("hide")) alpha *= 0.5;
+    if (st.has("oiled")) tint = mulTint(tint, 0xc8b48c);
     mod(tok, "tint", tint === 0xffffff ? null : (base) => mulTint(base ?? 0xffffff, tint));
     mod(tok, "alpha", alpha === 1 ? null : (base) => base * alpha);
     mod(tok, "angle", turn ? (base) => base + 90 : null);
@@ -93,6 +95,8 @@ function paint(tok) {
     if (st.has("poison")) ring(g, cx, cy, R - 2, 0x58c840, 3);
     if (st.has("hide")) ring(g, cx, cy, R - 2, 0xffffff, 3, 16, 0.85);
     if (st.has("sleep")) ring(g, cx, cy, R - 2, 0x4a5ec8, 3);
+    if (st.has("oiled")) { ring(g, cx, cy, R - 2, 0x2a2116, 5); ring(g, cx, cy, R - 6, 0xd9a441, 2, 10, 0.9); }   // dark glossy ring, amber sheen
+    if (st.has("wet")) ring(g, cx, cy, R - 2, 0x4aa8ff, 4, 12, 0.95);                                           // blue dashed ring
     if (st.has("dead")) { const d = R * 0.6; line(g, [[cx - d, cy - d], [cx + d, cy + d]], 0xb81414, Math.max(5, R * 0.18)); line(g, [[cx + d, cy - d], [cx - d, cy + d]], 0xb81414, Math.max(5, R * 0.18)); }
     if (st.has("sleep") && !st.has("dead")) {
       tok._fxZ = [];

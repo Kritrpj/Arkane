@@ -220,7 +220,7 @@ export function watchWeaponSets() {
   setTimeout(() => ensureWeaponSets().catch((e) => console.warn(MOD, "weaponSets", e)), 2500);
   setTimeout(async () => { try { if (!game.settings.get(MOD, "equipSimplified")) { await simplifyEquip(); await game.settings.set(MOD, "equipSimplified", true); } } catch (e) { console.warn(MOD, "equipSimplified", e); } }, 3500);
   // with the weapon-set strip hidden, what a character holds comes from the bag slots: set them up once for every PC
-  setTimeout(async () => { try { if (game.settings.get(MOD, "hideWeaponSets") && !game.settings.get(MOD, "slotsInit")) { const n = await (await import("./bag.js?v=21")).autoSlotAll(); await game.settings.set(MOD, "slotsInit", true); console.log(MOD, "slots set for", n, "characters"); } } catch (e) { console.warn(MOD, "slotsInit", e); } }, 5500);
+  setTimeout(async () => { try { if (game.settings.get(MOD, "hideWeaponSets") && !game.settings.get(MOD, "slotsInit")) { const n = await (await import("./bag.js?v=22")).autoSlotAll(); await game.settings.set(MOD, "slotsInit", true); console.log(MOD, "slots set for", n, "characters"); } } catch (e) { console.warn(MOD, "slotsInit", e); } }, 5500);
   Hooks.on("createItem", (item) => { if (item.type !== "weapon" || !item.parent?.getFlag?.(MOD, "pc")) return; clearTimeout(wsTimer); wsTimer = setTimeout(() => ensureWeaponSets().catch(() => {}), 1500); });
 }
 

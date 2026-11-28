@@ -1,4 +1,4 @@
-// Party summary note (player-visible journal with live stats) + C.A.A.M. reward payout
+// Party summary note (player-visible journal with live stats)
 const MOD = "arkane-1920s";
 const NAME = "สรุปตี้ & เป้าหมาย (ล่าสุด)";
 export const CAAM_REWARD = 25;
@@ -28,27 +28,4 @@ export async function partyNote(open = true) {
   }
   if (open) j.sheet.render(true);
   return j;
-}
-
-export async function payCaamReward() {
-  if (!game.user.isGM) return ui.notifications.warn("เฉพาะ GM");
-  const list = pcs();
-  const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: "จ่ายรางวัล C.A.A.M." }, content: `<p>ภารกิจ C.A.A.M. สำเร็จ? จะแจก <b>${CAAM_REWARD} gp</b> ให้ ${list.length} คน (${list.map((a) => a.name).join(", ")})</p>` }).catch(() => false);
-  if (!ok) return;
-  for (const a of list) await a.update({ "system.currency.gp": (a.system.currency?.gp ?? 0) + CAAM_REWARD }, { arkaneInternal: true });
-  await ChatMessage.create({ speaker: { alias: "C.A.A.M." }, content: `<div class="rw-card"><div class="rw-title">ค่าจ้างจาก C.A.A.M.</div>ซองสีน้ำตาลเรียบๆ วางตรงหน้าทุกคน ข้างในคือธนบัตรและเศษกระดาษพิมพ์ว่า "ขอบคุณสำหรับความร่วมมือ" · ได้คนละ <b>${CAAM_REWARD} gp</b></div>` });
-  await partyNote(false);
-}
-
-// Dr. Heinz officially joins the party (he is held back until the C.A.A.M. interrogation scene is over)
-export async function joinHeinz() {
-  if (!game.user.isGM) return ui.notifications.warn("เฉพาะ GM");
-  const a = game.actors.find((x) => x.getFlag(MOD, "pc") === "heinz");
-  if (!a) return ui.notifications.warn("ยังไม่มีตัวละครไฮนซ์ · กดมาโคร 'สร้างตัวละครผู้เล่น' ก่อน");
-  await a.unsetFlag(MOD, "later"); await a.setFlag(MOD, "joined", true);
-  const sc = game.scenes.active;
-  if (sc && !sc.tokens.find((t) => t.actorId === a.id)) await sc.createEmbeddedDocuments("Token", [{ ...(await a.getTokenDocument()).toObject(), x: 200, y: 200 }]);
-  if (!a.getFlag(MOD, "introSent")) await (await import("./session.js?v=23")).sendIntros([a.id]).catch(() => null);
-  await partyNote(false);
-  ui.notifications.info("ดร. ไฮนซ์เข้าตี้แล้ว · ส่งข้อความเปิดเรื่องให้เจ้าของแล้ว");
 }

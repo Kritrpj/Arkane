@@ -1,4 +1,4 @@
-// Table helpers: ask players for a roll, and reset the player characters before Chapter 1
+// Table helpers: ask players for a roll, Perry's hunt roll, restore starter kit, move the party to a scene
 import { starterKit } from "./pcs.js?v=21";
 const MOD = "arkane-1920s";
 const D = () => foundry.applications?.api?.DialogV2;
@@ -169,58 +169,6 @@ async function huntResult(d) {
   ChatMessage.create({ whisper: [game.user.id], content: `<div class="rw-card">${html}<br><small>ตัวนับอดล่ารีเซ็ตเป็น 0 แล้ว</small>${lensNote}</div>` });
 }
 
-// ---------- 2. before Chapter 1: remove everything picked up in the practice scene, give the starter kit back, full rest
-const PHYSICAL = ["weapon", "equipment", "consumable", "tool", "loot", "container", "backpack"];
-export async function startChapter1() {
-  if (!game.user.isGM) return ui.notifications.warn("เฉพาะ GM");
-  const pcs = game.actors.filter((a) => a.type === "character" && a.getFlag(MOD, "pc") && !a.getFlag(MOD, "later"));
-  if (!pcs.length) return ui.notifications.warn("ไม่พบตัวละครผู้เล่นของโมดูล");
-  const content = `<div class="rw-form">
-    <p class="rw-hint">ตัวละครที่เลือกจะถูก <b>ล้างของในกระเป๋าทั้งหมด</b> (อาวุธ เกราะ ของใช้ ของที่เก็บจากฉากซ้อม) แล้วได้ <b>ของเริ่มต้นและเงินเริ่มต้น</b> กลับมา · HP เต็ม ช่องเวทและความสามารถคืนครบ · เวท ความสามารถ และเลเวลไม่ถูกแตะ · ย้อนกลับไม่ได้</p>
-    ${pcs.map((a) => `<label class="rw-check"><input type="checkbox" name="a" value="${a.id}" checked> ${esc(a.name)} <small>(ของ ${a.items.filter((i) => PHYSICAL.includes(i.type)).length} ชิ้น)</small></label>`).join("")}
-    <label class="rw-check" style="margin-top:6px"><input type="checkbox" name="dread" checked> ล้างแต้มหวาดผวา (Dread) และอาการทั้งหมดเป็น 0</label>
-    <label class="rw-check"><input type="checkbox" name="scene" checked> เปิดฉาก Chapter 1: บาร์ The Rusty Wand ให้ทุกคน</label>
-    <label class="rw-check"><input type="checkbox" name="intro" checked> ส่งข้อความเปิดเรื่องส่วนตัวให้ผู้เล่นแต่ละคน (รหัสผ่าน / จดหมาย A.P.)</label>
-  </div>`;
-  const r = await D().wait({ window: { title: "เริ่ม Chapter 1: รีเซ็ตตัวละครหลังฉากซ้อม" }, content,
-    buttons: [{ action: "ok", label: "รีเซ็ตและเริ่มเล่น", default: true, callback: (ev, btn) => ({
-      ids: [...btn.form.querySelectorAll("input[name=a]:checked")].map((i) => i.value),
-      dread: btn.form.querySelector("input[name=dread]").checked, scene: btn.form.querySelector("input[name=scene]").checked,
-      intro: btn.form.querySelector("input[name=intro]").checked }) },
-      { action: "cancel", label: "ยกเลิก" }] });
-  if (!r || r === "cancel") return;
-  const lines = [];
-  for (const id of r.ids) {
-    const a = game.actors.get(id); if (!a) continue;
-    try {
-      const kit = starterKit(a.getFlag(MOD, "pc"));
-      const old = a.items.filter((i) => PHYSICAL.includes(i.type)).map((i) => i.id);
-      if (old.length) await a.deleteEmbeddedDocuments("Item", old);
-      if (kit) {
-        await a.createEmbeddedDocuments("Item", kit.items);
-        await a.update({ "system.currency": { pp: 0, gp: kit.gp, ep: 0, sp: 0, cp: 0 } });
-      }
-      try { await a.longRest({ dialog: false, chat: false, newDay: true }); } catch (e) { console.warn(MOD, "rest", e); }
-      await a.update({ "system.attributes.hp.value": a.system.attributes.hp.max, "system.attributes.hp.temp": 0, "system.attributes.death.success": 0, "system.attributes.death.failure": 0 });
-      if (r.dread) {
-        await a.setFlag(MOD, "dread", 0); await a.unsetFlag(MOD, "voices");
-        const fx = a.effects.filter((e) => e.getFlag(MOD, "symptom")).map((e) => e.id);
-        if (fx.length) await a.deleteEmbeddedDocuments("ActiveEffect", fx);
-        for (const s of ["frightened", "poisoned", "unconscious", "prone"]) { try { await a.toggleStatusEffect?.(s, { active: false }); } catch {} }
-      }
-      lines.push(`${esc(a.name)}: ล้างของ ${old.length} ชิ้น · ได้ของเริ่มต้น ${kit?.items.length ?? 0} ชิ้น · เงิน $${kit?.gp ?? 0}`);
-    } catch (e) { console.error(MOD, "start ch1", a.name, e); lines.push(`${esc(a.name)}: ผิดพลาด (ดู Console F12)`); }
-  }
-  try { await game.arkane?.fixGuns?.(true); await game.arkane?.applyArt?.(true); } catch {}
-  try { await game.arkane?.createBlackMarket?.(); game.actors.find((x) => x.getFlag(MOD, "merchant"))?.sheet?.close(); const n = await game.arkane?.balancePrices?.(true); lines.push(`ร้านฟินช์เติมของใหม่และปรับราคา (ขาย 110% · รับซื้อ 50%)`); } catch (e) { console.warn(MOD, "shop", e); }
-  if (r.scene) {
-    const sc = game.scenes.find((s) => /Rusty Wand/i.test(s.name) && /Chapter 1/i.test(s.name)) ?? game.scenes.find((s) => /Rusty Wand/i.test(s.name));
-    if (sc) { await sc.activate(); lines.push(`เปิดฉาก: ${esc(sc.name)}`); lines.push(await lineUpPcs(sc, r.ids)); } else lines.push("ไม่พบฉากบาร์ The Rusty Wand (กดมาโคร สร้างฉาก ก่อน)");
-  }
-  if (r.intro) lines.push(await sendIntros(r.ids));
-  ChatMessage.create({ whisper: [game.user.id], content: `<div class="rw-card"><div class="rw-title">พร้อมเริ่ม Chapter 1</div>${lines.join("<br>")}</div>` });
-}
-
 // put every PC token in one column next to the left-most PC already on the map (outside the bar), adding missing ones
 async function lineUpPcs(scene, ids) {
   const g = scene.grid.size;
@@ -239,60 +187,6 @@ async function lineUpPcs(scene, ids) {
   if (ups.length) await scene.updateEmbeddedDocuments("Token", ups, { animate: false, teleport: true });
   if (add.length) await scene.createEmbeddedDocuments("Token", add);
   return `วางโทเคนผู้เล่น ${actors.length} คนเรียงกันหน้าร้าน${add.length ? ` (เพิ่มใหม่ ${add.length})` : ""}`;
-}
-
-// ---------- private opening messages: how each character knows about the bar tonight
-const LETTER = `<div style="background:#F6EEDB;border:1px solid #9A6B2C;padding:8px 10px;font-family:serif;font-style:italic;color:#2B2620">
-ถึงคุณ Spencer ผู้นำทาง<br><br>ผมได้ยินว่าคุณรู้ทางออกจากเมืองโดยไม่ผ่านด่าน พบผมที่ The Rusty Wand คืนพรุ่งนี้หลังพลบค่ำ
-เคาะประตูหลังร้านตัดสูทย่านโรงงาน ถ้าถูกถามว่าวัดตัวสูทสีไหน ตอบ <b>"สีดำ ไม่ต้องรีด"</b><br><br>
-ค่าจ้าง 50 ดอลลาร์ จ่ายครึ่งหนึ่งเมื่อพบกัน<br><div style="text-align:right">— A.P.</div></div>`;
-const INTRO = {
-  vivian: { title: "จดหมายในกระเป๋าของคุณ", body: `เมื่อวานมีเด็กส่งจดหมายผนึกครั่งแดงมาให้คุณ ไม่มีชื่อผู้ส่ง มีแค่อักษรย่อท้ายจดหมาย:${LETTER}
-      <p>คุณไม่รู้จัก "A.P." และไม่เคยเห็นหน้าเขา คืนนี้คุณมาตามนัด · จดหมายฉบับนี้อยู่ในกระเป๋าของคุณ (ดูในชีท แท็บ Inventory)</p>`, letter: true },
-  mozxorion: { title: "สิ่งที่ลูกเรือรุ่นพี่บอกคุณ", body: `<p>เรือที่คุณคุ้มกันเพิ่งเทียบท่าอาร์คเคนบ่ายนี้ ลูกเรือรุ่นพี่ตบไหล่คุณแล้วกระซิบ:</p>
-      <p><i>"อยากได้เหล้าดีๆ กับเรื่องเล่าดีๆ ไปที่ร้านตัดสูทย่านโรงงาน เดินเข้าซอยข้างร้านไปประตูหลัง ถ้าเขาถามว่าวัดตัวสูทสีไหน ตอบว่า <b>'สีดำ ไม่ต้องรีด'</b> ที่นั่นทหารผ่านศึกเยอะ เรื่องสงครามมีให้ฟังทั้งคืน"</i></p>
-      <p>คืนนี้เรือยังไม่ออก คุณมีเวลาทั้งคืน</p>` },
-  nincolas: { title: "ข่าวลือที่คุณได้ยินมา", body: `<p>ที่โต๊ะพนันในตรอก มีคนพูดถึงนายจ้างคนหนึ่งที่ <b>จ่ายค่าตอบแทนดีมาก</b> และคืนนี้จะไปนั่งที่บาร์ลับ The Rusty Wand</p>
-      <p>คุณรู้แค่ว่าบาร์อยู่ใต้ร้านตัดสูทย่านโรงงาน เข้าทางประตูหลัง และ <b>ต้องมีรหัสผ่าน</b> ซึ่งคุณยังไม่รู้</p>
-      <p><i>หาทางเข้าเอาเอง: แอบฟังคนอื่นตอบรหัส ล้วงกระดาษจากคนที่รอคิว หรือหว่านเงินใส่คนเฝ้าประตู</i></p>` },
-  heinz: { title: "สิ่งที่คุณตามหามาถึงที่นี่", body: `<p>ช่างฝีมือรุ่นเก่าที่คุณรู้จักกระซิบว่า มีร้านตัดสูทย่านโรงงานที่ด้านหลังเป็นบาร์ใต้ดิน คนที่นั่นซื้อขายชิ้นส่วนกลไกเวทมนตร์ที่หาไม่ได้ในร้านทั่วไป และบางครั้งมีนายทุนที่ยอมจ่ายเงินให้นักประดิษฐ์ที่มีฝีมือจริง</p>
-      <p>คุณมาคืนนี้พร้อมสมุดแบบแปลน เครื่องต้นแบบหิ้วมือหนึ่งเครื่อง และเงินติดตัวไม่กี่เหรียญ · ปุ่มแดงบนเครื่องต้นแบบยังไม่เคยถูกกด และคุณตั้งใจให้เป็นแบบนั้นต่อไป</p>
-      <p><i>ก่อนเริ่มเล่น บอก DM: คุณรู้รหัสเข้าบาร์จากใคร หรือจะหาทางเข้าเอง (ฟังคนอื่น เสนอซ่อมของให้คนเฝ้าประตู ฯลฯ)</i></p>` },
-  heinz2: { title: "เช้าวันที่ 2 · ที่แผงฟินช์ (รอตี้มา)", body: `<p>คุณมายืนรอที่ซอยแคบระหว่างโกดัง 2 กับโกดัง 4 ตั้งแต่เช้า ที่นี่ <b>ฟินช์ ลิ้นทอง</b> พ่อค้าตลาดมืดตั้งแผงขายของเถื่อน และเมื่อคืนเขาบอกว่าคุณมาถูกที่แล้ว</p>
-      <p>สิ่งที่คุณตามหาคือ <b>เกียร์หัวใจ</b> ชิ้นส่วนกลไกเวทหายากที่ฟินช์เคยมีไว้ในมือ แต่เขา <b>ขายให้กลุ่มซินดิเคทไปแล้ว</b> ฟินช์รู้ว่าพวกนั้นเก็บของไว้ในตู้คอนเทนเนอร์ที่ผูกกลไกให้เต้นตุบๆ ในโกดัง 4 และเปิดเองไม่ได้ ต้องใช้คนที่เข้าใจกลไกอย่างคุณ</p>
-      <p>ตอนนี้ถนนรอบๆ มีรถของ C.A.A.M. ปิดทางไว้ และมีกลุ่มคนแปลกหน้าไม่กี่คนกำลังเดินมาทางซอย ฟินช์กระซิบว่า <i>"พวกนั้นก็ตามหาของเดียวกัน อาจเป็นพวกเดียวกับคุณ หรืออาจเป็นคู่แข่ง"</i></p>
-      <p><i>ระหว่างรอ บอก DM: คุณจะทำตัวยังไงเมื่อคนแปลกหน้ามาถึง (ทักก่อน แอบดู หรือรอให้ฟินช์แนะนำ) และคุณยอมเสนออะไรเพื่อแลกกับการเข้าโกดัง</i></p>` },
-  windows: { title: "คืนนี้คุณมาที่นี่ทำไม", body: `<p>คุณรู้จักร้านตัดสูทย่านโรงงานดี เพราะมันอยู่ในเขตที่คุณดูแล และคุณรู้ว่าใต้ร้านมีบาร์เถื่อนชื่อ The Rusty Wand คนเฝ้าประตูจำหน้าคุณได้ <b>ไม่ต้องใช้รหัส</b></p>
-      <p>ก่อนเริ่มเล่น ตอบ DM หนึ่งข้อ: <b>คืนนี้คุณมาที่นี่ทำไม</b></p><ul>
-      <li>มาเก็บ "ค่าคุ้มครอง" จากเจ้าของร้านตามปกติ</li><li>มาสืบคดีเงียบๆ เผื่อได้คดีใหญ่ที่จะทำให้คุณก้าวหน้า</li><li>ได้ข่าวว่ามีของมีค่ามาอยู่ในบาร์คืนนี้</li><li>หรือเหตุผลของคุณเอง</li></ul>` }
-};
-const ownersOf = (a) => game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER")).map((u) => u.id);
-export async function sendIntros(ids, alt = {}) {
-  const actors = (ids ?? game.actors.filter((a) => a.getFlag(MOD, "pc") && !a.getFlag(MOD, "later")).map((a) => a.id)).map((id) => game.actors.get(id)).filter(Boolean);
-  const out = [];
-  for (const a of actors) {
-    const key = a.getFlag(MOD, "pc"), it = INTRO[alt[key] ?? key];
-    if (!it) continue;
-    if (it.letter && !alt[key] && !a.items.find((i) => /จดหมายจ้างวาน/.test(i.name))) {
-      await a.createEmbeddedDocuments("Item", [{ name: "จดหมายจ้างวาน (A.P.)", type: "loot", img: `modules/${MOD}/items/story-letter-ap.webp`,
-        flags: { [MOD]: { id: "story-จดหมายจ้างวาน (A.P.)" } }, system: { description: { value: LETTER } } }]);
-    }
-    const to = ownersOf(a);
-    await ChatMessage.create({ whisper: [...to, game.user.id], speaker: { alias: a.name },
-      content: `<div class="rw-card"><div class="rw-title">${esc(a.name)} · ${it.title}</div>${it.body}<p style="font-size:11px;opacity:.7">ข้อความนี้เห็นแค่คุณกับ DM</p></div>` });
-    out.push(`${esc(a.name)}${to.length ? "" : " (ยังไม่มีผู้เล่นเป็นเจ้าของ ส่งให้ DM อย่างเดียว)"}`);
-  }
-  return `ส่งข้อความเปิดเรื่องให้: ${out.join(", ") || "-"}`;
-}
-
-// Heinz's player gets his waiting-at-Finch's-stall intro before he officially joins the party
-export async function sendHeinzWait() {
-  if (!game.user.isGM) return ui.notifications.warn("เฉพาะ GM");
-  const a = game.actors.find((x) => x.getFlag(MOD, "pc") === "heinz");
-  if (!a) return ui.notifications.warn("ยังไม่มีตัวละครไฮนซ์ · กดมาโคร 'สร้างตัวละครผู้เล่น' ก่อน");
-  await sendIntros([a.id], { heinz: "heinz2" });
-  await a.setFlag(MOD, "introSent", true);
-  ui.notifications.info("ส่งข้อความรอที่แผงฟินช์ให้ผู้เล่นไฮนซ์แล้ว (ตัวละครยังไม่เข้าตี้)");
 }
 
 // Give back any starter-kit item a character is missing (matched by name). Adds only, never removes. Default target: selected token, else Dr. Heinz.

@@ -40,6 +40,19 @@ async function addOptional(p) {
       if (ok) { add.push({ name, path, repeat: true, volume: V40, fade: 2000, flags: { [MOD]: { track: key } } }); break; }
     }
   }
+  // any other audio file dropped into music/ (any name) is added too, named after the file
+  try {
+    const FP = foundry.applications.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+    const r = await FP.browse("data", `modules/${MOD}/music`, { extensions: [".mp3", ".ogg", ".wav", ".m4a", ".flac", ".webm"] });
+    const dec = (x) => { try { return decodeURIComponent(x); } catch { return x; } };
+    const paths = new Set([...p.sounds.map((s) => dec(s.path)), ...add.map((a) => dec(a.path))]);
+    const known = new Set([...TRACKS, ...OPTIONAL].map(([k]) => k));
+    for (const f of r?.files ?? []) {
+      const path = dec(f), file = path.split("/").pop(), key = file.replace(/\.[^.]+$/, "");
+      if (paths.has(path) || known.has(key)) continue;
+      add.push({ name: key, path: f, repeat: true, volume: V40, fade: 2000, flags: { [MOD]: { track: key } } }); paths.add(path);
+    }
+  } catch (e) { console.warn(MOD, "music folder scan", e); }
   if (add.length) { await p.createEmbeddedDocuments("PlaylistSound", add); ui.notifications.info(`เพลงใหม่เข้าเพลย์ลิสต์: ${add.map((a) => a.name).join(", ")}`); }
 }
 export async function playTrack(key) {

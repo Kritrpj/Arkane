@@ -1,0 +1,17 @@
+# Arkane 1920s module: files that must NOT go to GitHub (the repo is public)
+
+# DM-only Obsidian vault (player secrets, story plans, DM notes)
+แคมเปญ Arkane 1920s/
+
+# Claude / tooling
+.claude/
+
+# opal pack copy (his own code, kept locally only)
+Extension(opal)/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+node_modules/

@@ -1,45 +1,35 @@
 import { CONTENT } from "./content.js?v=21";
-import { registerTimeline, seedTimeline, openTimeline } from "./timeline.js?v=21";
-import { createBarScene, createCityScene, createWorldScene, linkBarStairs } from "./scenes.js?v=21";
-import { createNpcs } from "./npcs.js?v=21";
+import { registerTimeline, seedTimeline, openTimeline } from "./timeline.js?v=22";
+import { createCityScene, createWorldScene } from "./scenes.js?v=21";
 import { createPlayers } from "./pcs.js?v=21";
 import { levelUp } from "./spells.js?v=21";
-import { registerCombatX, throwOil, shove, disengage, clearOil } from "./combatx.js?v=22";
+import { registerCombatX, throwOil, shove, disengage, clearOil } from "./combatx.js?v=41";
 import { registerArmorSwap } from "./gear.js?v=21";
-import { registerCover, addBarCover } from "./cover.js?v=21";
+import { registerCover } from "./cover.js?v=22";
 import { createBlackMarket } from "./merchant.js?v=21";
 import { createTutorial, resetTutorial, startTutorial } from "./tutorial.js?v=21";
-import { placeNpcs, clearDistrictLair } from "./placement.js?v=21";
-import { createShedScene, linkShed } from "./shed.js?v=21";
-import { registerTracker, openCh1Tracker } from "./tracker.js?v=21";
-import { registerChTracker, openChTracker } from "./chtracker.js?v=21";
-import { createChapter, createAllChapters } from "./chapters.js?v=21";
 import { registerActionHud } from "./actions.js?v=22";
-import { requestRoll, askCheck, registerRollPrompt, hookArgonAsk, startChapter1, sendIntros, goToScene, perryHunt } from "./session.js?v=23";
-import { setupGmHotbar, initHotbar } from "./hotbar.js?v=21";
-import { ensureStoryJournal } from "./story.js?v=21";
+import { requestRoll, askCheck, registerRollPrompt, hookArgonAsk, goToScene, perryHunt } from "./session.js?v=23";
+import { setupGmHotbar, initHotbar } from "./hotbar.js?v=22";
 import { registerDmNotes, tagDmNotes } from "./notes.js?v=21";
 import { registerXp, giveXpDialog } from "./xp.js?v=21";
 import { registerMusic, ensureMusic, playTrack, pickTrack } from "./music.js?v=22";
 import { registerInventoryLock } from "./lock.js?v=21";
 import { registerHandLights, toggleHandLight } from "./light.js?v=21";
 import { registerEconomy, balancePrices } from "./economy.js?v=21";
-import { partyNote, payCaamReward, joinHeinz } from "./party.js?v=21";
+import { partyNote } from "./party.js?v=21";
 import { heinzFarewell } from "./handoff.js?v=21";
 import { registerPerry } from "./perry.js?v=1";
 import { registerGauge } from "./gauge.js?v=1";
+import { loadExtensions } from "./ext.js?v=1";
+import { registerCastFx } from "./castfx.js?v=1";
+import { registerArena } from "./arena.js?v=11";
 import { registerMoney, giveMoney, openPurse } from "./money.js?v=21";
-import { placeStageBlocks } from "./blocks.js?v=21";
-import { setShopStage, ensureItemPiles } from "./merchant.js?v=21";
-import { registerVehicles, placeVehicle, unloadAll, createVehicles, ram, ridePrompt } from "./vehicle.js?v=23";
-import { registerMoveLimit, dash, toggleMoveLimit } from "./movelimit.js?v=21";
-import { createChaseScene, placeChase } from "./chase.js?v=21";
-import { restStop, linkRest } from "./reststop.js?v=22";
-import { registerRoute, routeWarp, createRouteScenes } from "./route.js?v=22";
-import { morningDay2, createInnScene, setDistrictTime, toggleDistrictTime, placeWh4Npcs } from "./inn.js?v=21";
+import { ensureItemPiles } from "./merchant.js?v=21";
+import { registerVehicles, placeVehicle, unloadAll, createVehicles, ram, ridePrompt } from "./vehicle.js?v=35";
+import { registerMoveLimit, dash, toggleMoveLimit } from "./movelimit.js?v=29";
 import { importLedger, parseLedger, registerImporter, scanImportFolder } from "./importer.js?v=21";
 import { setupCurrency, createItems, reload, registerGunFx, fixGuns, testFx, ensureAttack, applyArt } from "./items.js?v=21";
-import { createAllCh1, linkCh1, createBigCh1, fixScenes, scaleDialog, applyScale, fixBackgrounds, brightnessDialog, applyBrightness } from "./ch1maps.js?v=21";
 
 const MOD = "arkane-1920s";
 const ICON = "icons/svg/terror.svg";
@@ -273,7 +263,6 @@ async function setup() {
       ["นาฬิกาห้วงนิทรา", "game.arkane.clockDialog();"],
       ["สถานะหวาดผวา", "game.arkane.dreadStatus();"],
       ["ลด Dread", "game.arkane.restDread();"],
-      ["สร้างฉาก: บาร์ The Rusty Wand", "game.arkane.createBarScene();"],
       ["สร้างฉาก: แผนที่เมืองอาร์คเคน", "game.arkane.createCityScene();"],
       ["สร้างฉาก: แผนที่โลก Earth-Prime", "game.arkane.createWorldScene();"]
     ];
@@ -295,7 +284,7 @@ Hooks.once("init", () => {
   game.settings.register(MOD, "statusFx", { name: "ท่าทางโทเคนตามสถานะ (หลับ ล้ม สตัน ฯลฯ)", hint: "โทเคนที่หลับหรือล้มจะเอียง 90° มีเงา เปลี่ยนสี และมีวงแหวนตามสถานะ เพื่อให้มองออกจากมุมบน · ตั้งได้แยกแต่ละเครื่อง", scope: "client", config: true, type: Boolean, default: true, onChange: () => game.arkane?.statusFx?.() });
   game.settings.register(MOD, "dinner", { scope: "world", config: false, type: Object, default: { phase: "idle" }, onChange: () => game.arkane?.dinnerSync?.() });
   game.settings.register(MOD, "argonTheme", { name: "ธีมสี Argon HUD ของเกม Arkane", hint: "ติ๊กออกเพื่อกลับไปใช้สีเดิมของ Argon (ใช้ตอนไล่หาสาเหตุถ้า HUD มีปัญหา)", scope: "world", config: true, type: Boolean, default: true, onChange: () => applyHotbarHide() });
-  game.keybindings.register(MOD, "bag", { name: "เปิดกระเป๋า (Arkane)", hint: "เปิดหน้าต่างกระเป๋าของตัวละครที่เลือกอยู่ (หรือตัวละครของผู้เล่น)", editable: [{ key: "KeyB" }], onDown: () => { import("./bag.js?v=21").then((x) => x.openBag()).catch((e) => console.warn(MOD, "bag", e)); return true; } });
+  game.keybindings.register(MOD, "bag", { name: "เปิดกระเป๋า (Arkane)", hint: "เปิดหน้าต่างกระเป๋าของตัวละครที่เลือกอยู่ (หรือตัวละครของผู้เล่น)", editable: [{ key: "KeyB" }], onDown: () => { import("./bag.js?v=22").then((x) => x.openBag()).catch((e) => console.warn(MOD, "bag", e)); return true; } });
   game.settings.register(MOD, "reactionMode", { name: "ระบบ Reaction อัตโนมัติ (โจมตีสวน / Shield)", hint: "ถาม = ขึ้นหน้าต่างถามเจ้าของตัวละคร · อัตโนมัติ = ใช้ทันทีไม่ถาม · ปิด = เหลือแค่ปุ่มในแชต", scope: "world", config: true, type: String, default: "prompt", choices: { prompt: "ถามเจ้าของก่อนใช้", auto: "อัตโนมัติ ไม่ถาม", off: "ปิด (ปุ่มในแชตเท่านั้น)" } });
   game.settings.register(MOD, "sheetMode", { name: "ผู้เล่นกดเปิดชีตตัวละคร → เปิดกระเป๋า Arkane แทน", hint: "bag = ผู้เล่นเปิดชีตเดิม (Tidy/dnd5e) ไม่ได้ จะเด้งเป็นกระเป๋าแทน (GM เปิดชีตได้ตามปกติ) · off = เปิดชีตเดิมได้ตามปกติ", scope: "world", config: true, type: String, choices: { bag: "bag — ใช้กระเป๋า Arkane แทน", off: "off — เปิดชีตเดิมได้" }, default: "bag" });
   game.settings.register(MOD, "hideWeaponSets", { name: "ซ่อนแถบชุดอาวุธของ Argon (ใช้กระเป๋าแทน)", hint: "แถบช่องอาวุธเล็กๆ เหนือปุ่ม ACTION ใน HUD · ปิดไว้แล้ว HUD จะแสดงอาวุธที่ใส่ในช่องอาวุธ/มืออีกข้างของกระเป๋า (กด B) ติ๊กออกเพื่อเอาแถบกลับมา", scope: "world", config: true, type: Boolean, default: true, onChange: () => applyHotbarHide() });
@@ -321,11 +310,8 @@ Hooks.once("init", () => {
   registerArmorSwap();
   game.settings.register(MOD, "autoCover", { name: "คิดที่กำบังอัตโนมัติ", hint: "ตอนโจมตีเป้าที่กด T ไว้ ระบบดูกำแพง คน และ Region ชื่อ \"ที่กำบัง...\" ที่ขวางอยู่ แล้วหักทอยโจมตี −2 / −5 หรือห้ามยิงถ้ามิดตัว", scope: "world", config: true, type: Boolean, default: true });
   registerCover();
-  import("./stealth.js?v=21").then((x) => x.registerStealth()).catch((e) => console.warn(MOD, "stealth", e));
-  import("./rest.js?v=21").then((x) => x.registerRest()).catch((e) => console.warn(MOD, "rest", e));
-  registerTracker();
-  registerChTracker();
-  registerRoute();
+  import("./stealth.js?v=22").then((x) => x.registerStealth()).catch((e) => console.warn(MOD, "stealth", e));
+  import("./rest.js?v=22").then((x) => x.registerRest()).catch((e) => console.warn(MOD, "rest", e));
   registerImporter();
   game.settings.register(MOD, "contentVer", { scope: "world", config: false, type: Number, default: 0 });
   game.settings.register(MOD, "shedDone", { scope: "world", config: false, type: Boolean, default: false });
@@ -337,14 +323,67 @@ Hooks.once("init", () => {
   game.settings.register(MOD, "shopStage", { scope: "world", config: false, type: Number, default: 2 });
   game.settings.register(MOD, "perryReady", { scope: "world", config: false, type: Boolean, default: false });
   game.settings.register(MOD, "mapsDone", { scope: "world", config: false, type: Boolean, default: false });
+  game.settings.register(MOD, "offhandFix", { scope: "world", config: false, type: Number, default: 0 });
+  game.settings.register(MOD, "gridlessVer", { scope: "world", config: false, type: Number, default: 0 });
+  Hooks.on("updateScene", (sc, ch) => {   // activated for play -> free movement (no grid)
+    if (ch.active === true && game.users.activeGM?.isSelf && sc.grid?.type !== CONST.GRID_TYPES.GRIDLESS)
+      sc.update({ "grid.type": CONST.GRID_TYPES.GRIDLESS }).then(() => ui.notifications.info(`${sc.name}: เปิดให้ผู้เล่นแล้ว เปลี่ยนเป็นเดินอิสระ (ไม่มีกริด)`)).catch(() => {});
+  });
+  game.settings.register(MOD, "extOpal", { name: "เปิดแพ็กเสริม opal (โฟลเดอร์ Extension(opal))", hint: "แพ็กฟิสิกส์สนามรบที่แยกจากโมดูลหลัก ปิดไว้เป็นค่าเริ่มต้น เปลี่ยนแล้วต้องรีโหลด", scope: "world", config: true, restricted: true, type: Boolean, default: false, requiresReload: true });
   registerTimeline();
-  game.arkane = { chaseGrid: (on) => import("./route.js?v=22").then((x) => x.chaseGrid(on)), lodgeGrid: (on) => import("./lodge.js?v=25").then((x) => x.lodgeGrid(on)), lodgeVision: (on) => import("./lodge.js?v=25").then((x) => x.lodgeVision(on)), lodge: () => import("./lodge.js?v=25").then((x) => x.createLodgeScene()), sarge: (r) => import("./lodge.js?v=25").then((x) => x.sargeOutfit(r)), outfit: (act, o) => import("./outfit.js?v=3").then((x) => x.changeOutfit(act, o)), bag: (a) => import("./bag.js?v=21").then((x) => x.openBag(a)), equipAll: () => import("./hudtext.js?v=21").then((m) => m.simplifyEquip()).then(() => import("./bag.js?v=21")).then((b) => b.autoSlotAll()).then((n) => ui.notifications.info(`ปิด Auto Equip ของ Argon และจัดช่องสวมใส่ให้ตัวละคร ${n} คน`)), weaponSets: (o) => import("./hudtext.js?v=21").then((m) => m.ensureWeaponSets(o)).then((n) => ui.notifications.info(`จัดชุดอาวุธบน HUD ${n} ตัวละคร`)), throwOil, shove, disengage, clearOil, combatFeats: () => import("./combatx.js?v=22").then((x) => x.ensureCombatFeats()).then((n) => ui.notifications.info(`ใส่ปุ่มต่อสู้ ${n} รายการ`)), applyProfessions: (o) => import("./professions.js?v=21").then((x) => x.applyProfessions(o)), restoreKit: () => import("./session.js?v=23").then((x) => x.restoreKit()), sendHeinzWait: () => import("./session.js?v=23").then((x) => x.sendHeinzWait()), skillIcons: (f) => import("./skillicons.js?v=21").then((x) => x.applySkills(f)), routeWarp, createRouteScenes, chTracker: openChTracker, restStop, perryHunt, ridePrompt, ram, ensureItemPiles, createChaseScene, placeChase, openPurse, dash, toggleMoveLimit, placeVehicle, unloadAll, createVehicles, placeStageBlocks, setShopStage, pickTrack, playTrack, giveMoney, setDistrictTime, toggleDistrictTime, placeWh4Npcs, joinHeinz, partyNote, payCaamReward, linkInn: () => import("./inn.js?v=21").then((x) => x.linkInn()), heinzFarewell, morningDay2, createInnScene, goToScene, balancePrices, toggleLight: () => toggleHandLight(), sendIntros: () => sendIntros().then((m) => ui.notifications.info(m.replace(/<[^>]+>/g, ""))), giveXp: giveXpDialog, openStory: async () => (await ensureStoryJournal())?.sheet?.render(true) ?? game.journal.getName("เนื้อเรื่องผู้เล่น (DM)")?.sheet?.render(true), ensureStoryJournal, startTutorial, setupGmHotbar, requestRoll, askCheck, startChapter1, fearCheck, clockDialog, dreadStatus, restDread, setup, timeline: openTimeline, createBarScene, createCityScene, createWorldScene, createAllCh1: () => createAllCh1(createBarScene), linkCh1, createBigCh1, fixScenes, scaleDialog, applyScale, fixBackgrounds, brightnessDialog, applyBrightness, createNpcs, createItems, reload, setupCurrency, fixGuns, testFx, createPlayers, applyArt, levelUp, linkBarStairs, addBarCover, createBlackMarket, createTutorial, resetTutorial, placeNpcs, createShedScene, linkShed, ch1Tracker: openCh1Tracker, createChapter, createAllChapters, importLedger, parseLedger, scanImportFolder };
+  game.arkane = { outfit: (act, o) => import("./outfit.js?v=3").then((x) => x.changeOutfit(act, o)), bag: (a) => import("./bag.js?v=22").then((x) => x.openBag(a)), equipAll: () => import("./hudtext.js?v=22").then((m) => m.simplifyEquip()).then(() => import("./bag.js?v=22")).then((b) => b.autoSlotAll()).then((n) => ui.notifications.info(`ปิด Auto Equip ของ Argon และจัดช่องสวมใส่ให้ตัวละคร ${n} คน`)), weaponSets: (o) => import("./hudtext.js?v=22").then((m) => m.ensureWeaponSets(o)).then((n) => ui.notifications.info(`จัดชุดอาวุธบน HUD ${n} ตัวละคร`)), throwOil, shove, disengage, clearOil, combatFeats: () => import("./combatx.js?v=41").then((x) => x.ensureCombatFeats()).then((n) => ui.notifications.info(`ใส่ปุ่มต่อสู้ ${n} รายการ`)), applyProfessions: (o) => import("./professions.js?v=21").then((x) => x.applyProfessions(o)), restoreKit: () => import("./session.js?v=23").then((x) => x.restoreKit()), skillIcons: (f) => import("./skillicons.js?v=21").then((x) => x.applySkills(f)), perryHunt, ridePrompt, ram, ensureItemPiles, openPurse, dash, toggleMoveLimit, placeVehicle, unloadAll, createVehicles, pickTrack, playTrack, giveMoney, partyNote, heinzFarewell, goToScene, balancePrices, toggleLight: () => toggleHandLight(), giveXp: giveXpDialog, startTutorial, setupGmHotbar, requestRoll, askCheck, fearCheck, clockDialog, dreadStatus, restDread, setup, timeline: openTimeline, createCityScene, createWorldScene, createItems, reload, setupCurrency, fixGuns, testFx, createPlayers, applyArt, levelUp, createBlackMarket, createTutorial, resetTutorial, importLedger, parseLedger, scanImportFolder };
   game.rustyWand = game.arkane;
   registerPerry();
   registerGauge();
+  try { registerArena(); } catch (e) { console.warn(MOD, "arena", e); }   // collisions, heights/falls, props, surface zones (own file)
+  try { registerCastFx(); } catch (e) { console.warn(MOD, "castfx", e); }   // cast icon + JB2A spell effects (own file, visual only)
 });
 
 Hooks.once("ready", async () => {
+  try { await loadExtensions(); } catch (e) { console.warn(MOD, "extensions", e); }
+  try {   // Workshop test arena (isolated: own file, safe to delete) — built automatically, no macro needed
+    game.arkane ??= {};
+    game.arkane.workshop = { create: () => import("./workshop.js?v=11").then((x) => x.createWorkshop()), open: () => import("./workshop.js?v=11").then((x) => x.openWorkshop()) };
+    if (game.user.isGM) {
+      const W = await import("./workshop.js?v=11");
+      await W.ensureWorkshop();   // creates it, or repairs the map image of an existing one
+      // the old helper macros are no longer needed (scenes appear in the Scenes tab by themselves)
+      const stale = ["Workshop: สร้างสนามทดสอบ", "ลบฉากเก่า Chapter 1–3"].map((n) => game.macros.getName(n)).filter(Boolean).map((m) => m.id);
+      if (stale.length) await Macro.deleteDocuments(stale);
+    }
+  } catch (e) { console.warn(MOD, "workshop", e); }
+  try {   // weapons: a non-Light off-hand weapon must not sit in Argon's Bonus Action panel (2024 two-weapon rule) - fix every PC once
+    if (game.user.isGM && game.settings.get(MOD, "offhandFix") < 1) {
+      const n = await (await import("./bag.js?v=22")).resyncArgonAll();
+      await game.settings.set(MOD, "offhandFix", 1);
+      if (n) console.log(MOD, "off-hand weapons re-synced", n);
+    }
+  } catch (e) { console.warn(MOD, "offhand fix", e); }
+  try {   // free movement: play without a grid (the grid is only for building scenes)
+    // once: every scene becomes gridless (square size / 5 ft per square are kept for measuring and the rules)
+    // later: a scene the GM activates for the players is switched back to gridless if it was set to Square while building
+    if (game.user.isGM && game.settings.get(MOD, "gridlessVer") < 1) {
+      const ups = game.scenes.filter((s) => s.grid?.type !== CONST.GRID_TYPES.GRIDLESS).map((s) => ({ _id: s.id, "grid.type": CONST.GRID_TYPES.GRIDLESS }));
+      if (ups.length) await Scene.updateDocuments(ups);
+      await game.settings.set(MOD, "gridlessVer", 1);
+      if (ups.length) ui.notifications.info(`เปลี่ยน ${ups.length} ฉากเป็นเดินอิสระ (ไม่มีกริด) แล้ว`);
+    }
+  } catch (e) { console.warn(MOD, "gridless", e); }
+  try {   // old Chapter 1–3 scenes: the GM is asked once per load while any are left (actors / journals / map files are kept)
+    if (game.user.isGM) {
+      const old = game.scenes.filter((s) => /^chapter\s*[123](?:\.\d+)?\b/i.test(s.name ?? ""));
+      if (old.length) {
+        const list = old.map((s) => `<li>${foundry.utils.escapeHTML(s.name)}</li>`).join("");
+        const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: `ลบฉากเก่า Chapter 1–3 (${old.length} ฉาก)` },
+          content: `<p>ฉากเหล่านี้ไม่ได้ใช้แล้ว ลบ <b>ถาวร</b> เลยไหม?<br><small>ตัวละครในแท็บ Actors, เจอร์นัล และไฟล์รูปแมพ ไม่ถูกลบ · กด No = ถามใหม่ครั้งหน้าที่เปิดเกม</small></p><ul style="max-height:320px;overflow:auto">${list}</ul>`, rejectClose: false }).catch(() => false);
+        if (ok) {
+          if (old.some((s) => s.active)) { const keep = game.scenes.find((s) => !old.includes(s) && /^workshop/i.test(s.name)) ?? game.scenes.find((s) => !old.includes(s)); if (keep) await keep.activate(); }
+          await Scene.deleteDocuments(old.map((s) => s.id));
+          ui.notifications.info(`ลบฉากเก่า ${old.length} ฉากแล้ว (ตัวละครยังอยู่)`);
+        }
+      }
+    }
+  } catch (e) { console.warn(MOD, "old scenes", e); }
   try {   // Windows: new backstory + portrait (one time), same party/stats
     if (game.user.isGM) {
       const w = game.actors.find((x) => x.type === "character" && x.getFlag(MOD, "pc") === "windows");
@@ -357,7 +396,6 @@ Hooks.once("ready", async () => {
       }
     }
   } catch (e) { console.warn(MOD, "windows update", e); }
-  try { if (game.user.isGM) import("./chapters.js?v=21").then((x) => x.brightenCh3()).catch((e) => console.warn(MOD, "ch3 bright", e)); } catch {}   // Chapter 3 was too dark
   try {   // repair Dr. Heinz: find by flag or name, English name, "later" until he joins, and no token in the inn rooms before then
     if (game.user.isGM) {
       const NM = "Dr. Heinz Doofenshmirtz";
@@ -365,13 +403,12 @@ Hooks.once("ready", async () => {
         if (a.getFlag(MOD, "pc") !== "heinz") await a.setFlag(MOD, "pc", "heinz");
         if (a.name !== NM) await a.update({ name: NM, "prototypeToken.name": NM });
         if (!a.getFlag(MOD, "joined") && !a.getFlag(MOD, "later")) await a.setFlag(MOD, "later", true);
-        if (!a.getFlag(MOD, "joined")) { const sc = game.scenes.getName("Chapter 1: โรงเตี๊ยม ชั้นพัก (ห้องแยก)"); const ids = sc?.tokens.filter((t) => t.actorId === a.id).map((t) => t.id) ?? []; if (ids.length) await sc.deleteEmbeddedDocuments("Token", ids); }
       }
     }
   } catch (e) { console.warn(MOD, "heinz repair", e); }
   import("./skillicons.js?v=21").then((x) => x.registerSkills()).catch((e) => console.warn(MOD, "skills", e));
   import("./marks.js?v=21").then((x) => x.registerMarks()).catch((e) => console.warn(MOD, "marks", e));
-  import("./statusfx.js?v=21").then((x) => x.registerStatusFx()).catch((e) => console.warn(MOD, "statusfx", e));
+  import("./statusfx.js?v=22").then((x) => x.registerStatusFx()).catch((e) => console.warn(MOD, "statusfx", e));
   import("./dinner.js?v=36").then((x) => x.registerDinner()).catch((e) => console.warn(MOD, "dinner", e));
   import("./outfit.js?v=3").then((x) => x.registerOutfits()).catch((e) => console.warn(MOD, "outfit", e));
   console.log("Arkane 1920s | ready");
@@ -390,9 +427,9 @@ Hooks.once("ready", async () => {
   try { registerMoney(); } catch (e) { console.warn(MOD, "money", e); }
   try { registerMoveLimit(); } catch (e) { console.warn(MOD, "moveLimit", e); }
   applyHotbarHide();
-  import("./hudtext.js?v=21").then((x) => x.registerHudText()).catch((e) => console.warn(MOD, "hudtext", e));
+  import("./hudtext.js?v=22").then((x) => x.registerHudText()).catch((e) => console.warn(MOD, "hudtext", e));
   import("./chatcards.js?v=21").then((x) => x.registerChatCards()).catch((e) => console.warn(MOD, "chatcards", e));
-  import("./bag.js?v=21").then((x) => x.registerBag()).catch((e) => console.warn(MOD, "bag", e));
+  import("./bag.js?v=22").then((x) => x.registerBag()).catch((e) => console.warn(MOD, "bag", e));
   // Argon HUD: show it automatically whenever a token is selected, on every client (client-scope setting, so each browser sets its own)
   try { if (game.modules.get("enhancedcombathud")?.active && game.settings.settings.has("enhancedcombathud.alwaysOn") && !game.settings.get("enhancedcombathud", "alwaysOn")) game.settings.set("enhancedcombathud", "alwaysOn", true); } catch (e) { console.warn(MOD, "argon alwaysOn", e); }
   // Argon HUD size: its default auto-scale makes everything tiny. Once per browser, switch to a fixed larger scale (each person can still change it in Argon's settings)
@@ -410,72 +447,35 @@ Hooks.once("ready", async () => {
   setTimeout(() => ensureItemPiles(true).catch(() => {}), 3000);
   try { if (!game.settings.get(MOD, "setupDone")) await setup(); } catch (e) { console.error(MOD, "setup", e); }
   try { await seedTimeline(); } catch (e) { console.error(MOD, "timeline", e); }
-  try {   // v4.5: painted icons for the Chapter 2 loot piles (existing actors + tokens)
-    const PL = [[/ตู้เซฟห้องทำงาน/, "pile-safe"], [/ตู้คอนเทนเนอร์เปิด/, "pile-container"], [/หีบของวิเศษของรอสโซ|ของของรอสโซ/, "pile-rosso"], [/^ตู้เอกสาร/, "pile-cabinet"], [/^ตู้ยา/, "pile-medcab"], [/ช่องลับใต้พรม/, "pile-rug"], [/ลังไดนาไมต์/, "pile-dynamite"], [/กล่องเครื่องมือเหมือง/, "pile-toolbox"], [/แท่นบูชา/, "pile-altar"]];
-    const icon = (n) => { const k = PL.find(([re]) => re.test(n ?? ""))?.[1]; return k ? `modules/${MOD}/items/${k}.webp` : null; };
-    for (const ac of game.actors) { const s = icon(ac.name); if (s && (ac.img !== s || ac.prototypeToken.texture.src !== s)) await ac.update({ img: s, "prototypeToken.texture.src": s }); }
-    for (const sc of game.scenes) { const ups = sc.tokens.filter((t) => { const s = icon(t.name); return s && t.texture.src !== s; }).map((t) => ({ _id: t._id ?? t.id, "texture.src": icon(t.name) })); if (ups.length) await sc.updateEmbeddedDocuments("Token", ups); }
-  } catch (e) { console.warn(MOD, "pile art", e); }
-  try {   // v4.6: painted portraits + tokens for the Chapter 2-4 NPCs (actors made earlier with placeholder art)
-    const KEYS = ["rosso", "gunman", "captain", "director", "orderly", "nurse", "tommy", "machine", "cultist", "zealot", "fogspawn", "tentacle", "herald"];
-    for (const ac of game.actors) {
-      const k = ac.getFlag(MOD, "npc"); if (!KEYS.includes(k) || ac.getFlag(MOD, "artVer") === 1) continue;
-      const img = `modules/${MOD}/npcs/${k}.webp`, tok = `modules/${MOD}/npcs/${k}-token.webp`;
-      await ac.update({ img, "prototypeToken.texture.src": tok, [`flags.${MOD}.artVer`]: 1 });
-      for (const sc of game.scenes) { const ups = sc.tokens.filter((t) => t.actorId === ac.id).map((t) => ({ _id: t.id, "texture.src": tok })); if (ups.length) await sc.updateEmbeddedDocuments("Token", ups); }
-    }
-  } catch (e) { console.warn(MOD, "npc art", e); }
-  try {   // v4.4: rename macros / chase scene to the new chapter numbering (before the macro list below creates anything)
-    for (const [a, b] of [["เช้าวันที่ 2 (โรงเตี๊ยม ห้องแยก)", "Chapter 2: เช้าวันที่ 2 (โรงเตี๊ยม)"], ["สร้างฉากไล่ล่าบนถนน (Ch2→3)", "Chapter 2.5: สร้างฉากไล่ล่า"], ["วางรถและศัตรูในฉากไล่ล่า", "Chapter 2.5: วางรถและศัตรู"], ["โกดัง 4: วาง NPC ที่ยืนรอ", "Chapter 2: โกดัง 4 วาง NPC"], ["ไฮนซ์เข้าตี้", "Chapter 2: ไฮนซ์เข้าตี้"]]) { const m = game.macros.getName(a); if (m && !game.macros.getName(b)) await m.update({ name: b }); }
-    const sc = game.scenes.getName("Chapter 2→3: ไล่ล่าบนถนน (ขับรถยิงกัน)"); if (sc) await sc.update({ name: "Chapter 2.5: ไล่ล่าบนถนน (ขับรถยิงกัน)" });
-  } catch (e) { console.warn(MOD, "rename", e); }
+  try {   // Chapter 1-3 cut 2026-11-27: remove the leftover world macros of the deleted chapter tools (scenes/actors/journals are left alone)
+    const GONE = ["Chapter 2.6: สร้างฉากลอดจ์ชั้น 1", "ซาร์จ: เปลี่ยนชุด (เลือกบท)", "ซาร์จ: ชุดเจ้าของ", "ซาร์จ: ชุดเชฟ", "ซาร์จ: ชุดเสิร์ฟ", "ซาร์จ: ชุดนอน", "Chapter 2.6: ลอดจ์ สลับกริด (เปิด/ปิด)", "Chapter 2.6: ลอดจ์ บังวิสัยทัศน์ (เปิด/ปิด)", "ส่งข้อความรอที่แผงฟินช์ให้ผู้เล่นไฮนซ์", "Chapter 2.5: สร้างฉากไล่ล่า", "Chapter 2.5: วางรถและศัตรู", "Chapter 2.6: จุดพักเชิงเนิน", "Chapter 2.5: วาร์ปไล่ล่า", "Chapter 2.5: ไล่ล่า สลับกริด (เปิด/ปิด)", "Chapter 2: ตัวช่วย DM", "Chapter 2.5–2.6: ตัวช่วย DM (ไล่ล่า+จุดพัก)", "Chapter 3: ตัวช่วย DM", "วางด่าน C.A.A.M. + แผงฟินช์ + ประตูเหล็ก", "ร้านฟินช์: ตั้งด่านสินค้า", "Chapter 2: เช้าวันที่ 2 (โรงเตี๊ยม)", "Chapter 2: ไฮนซ์เข้าตี้", "เชื่อมโรงเตี๊ยม ⇄ ย่านท่าเรือ", "ย่านท่าเรือ: สลับเช้า/กลางคืน", "Chapter 2: โกดัง 4 วาง NPC", "จ่ายรางวัล C.A.A.M. (+25 gp ทุกคน)", "สร้างฉาก: โรงเตี๊ยม ชั้นพัก (ห้องแยก)", "ส่งข้อความเปิดเรื่องให้ผู้เล่น", "เนื้อเรื่องผู้เล่น (DM)", "เริ่ม Chapter 1: ล้างของจากฉากซ้อม", "Chapter 1: ตัวช่วย DM", "สร้าง Chapter 2: โกดังหมายเลข 4", "สร้าง Chapter 3: โรงพยาบาลทหารผ่านศึก", "สร้างฉาก: บาร์ The Rusty Wand", "สร้างฉาก: Chapter 1 ครบทุกแมพ", "เชื่อมแมพ Chapter 1", "สร้างฉาก: Chapter 1 แมพใหญ่", "ซ่อมขนาดแมพ", "ปรับขนาดแมพ (×1 / ×2)", "ใส่รูปแมพคืน", "ปรับความสว่างแมพ", "สร้าง NPC Chapter 1", "เพิ่มที่กำบังในฉากบาร์", "วาง NPC ลงฉาก Chapter 1", "สร้างฉาก: อู่ซ่อมเรือร้าง (ภายใน)"];
+    for (const n of GONE) await game.macros.getName(n)?.delete();
+  } catch (e) { console.warn(MOD, "chapter macro cleanup", e); }
   try {
     const mf = game.folders.find((f) => f.name === "Arkane 1920s" && f.type === "Macro");
-    for (const [name, command] of [["มื้อค่ำ (เปิดโต๊ะอาหาร)", "game.arkane.dinner.start();"], ["เพอร์รี่: สร้างตัวละคร", "game.arkane.perry.create();"], ["เพอร์รี่: เข้าตี้ (เลเวล+XP เท่าตี้)", "game.arkane.perry.join();"], ["Chapter 2.6: สร้างฉากลอดจ์ชั้น 1", "game.arkane.lodge();"], ["ซาร์จ: เปลี่ยนชุด (เลือกบท)", "game.arkane.sarge();"], ["ซาร์จ: ชุดเจ้าของ", "game.arkane.sarge('owner');"], ["ซาร์จ: ชุดเชฟ", "game.arkane.sarge('chef');"], ["ซาร์จ: ชุดเสิร์ฟ", "game.arkane.sarge('waiter');"], ["ซาร์จ: ชุดนอน", "game.arkane.sarge('night');"], ["เปลี่ยนชุดตัวละครผู้เล่น (เลือกโทเคนก่อน)", "game.arkane.outfit();"], ["Chapter 2.6: ลอดจ์ สลับกริด (เปิด/ปิด)", "game.arkane.lodgeGrid();"], ["Chapter 2.6: ลอดจ์ บังวิสัยทัศน์ (เปิด/ปิด)", "game.arkane.lodgeVision();"], ["สวมอาวุธ+เกราะให้ทุกคน และปิด Auto Equip (Argon)", "game.arkane.equipAll();"], ["จัดชุดอาวุธบน HUD ให้ทุกคน (Argon)", "game.arkane.weaponSets({ force: true });"], ["ขว้างตะเกียงน้ำมัน", "game.arkane.throwOil();"], ["ผลัก (Shove)", "game.arkane.shove();"], ["ถอยตัว (Disengage)", "game.arkane.disengage();"], ["ล้างวงไฟน้ำมัน", "game.arkane.clearOil();"], ["ใส่ปุ่มต่อสู้ให้ตัวละคร (ขว้างน้ำมัน/ผลัก/ถอยตัว)", "game.arkane.combatFeats();"], ["ใส่ชุดความสามารถตามอาชีพ+คลาส (ทุกคน เลเวล 2)", "game.arkane.applyProfessions();"], ["คืนของเริ่มต้น (ตัวละครที่เลือก / ไฮนซ์)", "game.arkane.restoreKit();"], ["ส่งข้อความรอที่แผงฟินช์ให้ผู้เล่นไฮนซ์", "game.arkane.sendHeinzWait();"], ["ใส่รูปและคำอธิบายสกิล", "game.arkane.skillIcons(true);"], ["พาผู้เล่นไปฉาก", "game.arkane.goToScene();"], ["วางรถลงฉาก (เก๋ง / รถตู้)", "game.arkane.placeVehicle();"], ["กระเป๋าเงิน (ลากเหรียญ)", "game.arkane.openPurse();"], ["แก้ร้านฟินช์ขึ้น Free (ตั้งค่า Item Piles)", "game.arkane.ensureItemPiles();"], ["Chapter 2.5: สร้างฉากไล่ล่า", "game.arkane.createChaseScene().then(s => s?.view());"], ["Chapter 2.5: วางรถและศัตรู", "game.arkane.placeChase();"], ["Chapter 2.6: จุดพักเชิงเนิน", "game.arkane.restStop();"], ["Chapter 2.5: วาร์ปไล่ล่า", "game.arkane.routeWarp();"], ["Chapter 2.5: ไล่ล่า สลับกริด (เปิด/ปิด)", "game.arkane.chaseGrid();"], ["Chapter 2: ตัวช่วย DM", "game.arkane.chTracker('2');"], ["Chapter 2.5–2.6: ตัวช่วย DM (ไล่ล่า+จุดพัก)", "game.arkane.chTracker('25');"], ["Chapter 3: ตัวช่วย DM", "game.arkane.chTracker('3');"], ["Chapter 4: ตัวช่วย DM", "game.arkane.chTracker('4');"], ["วิ่ง (Dash) / เร่งเครื่อง", "game.arkane.dash();"], ["พุ่งชน (รถ)", "game.arkane.ram();"], ["ขึ้น/ลงรถ (เลือกที่นั่ง)", "game.arkane.ridePrompt();"], ["เปิด/ปิดจำกัดระยะเดินใน combat", "game.arkane.toggleMoveLimit();"], ["ให้ทุกคนลงจากรถ", "game.arkane.unloadAll();"], ["ส่งเงินให้เพื่อน", "game.arkane.giveMoney();"], ["เล่นเพลงประกอบ (เลือกเอง)", "game.arkane.pickTrack();"], ["วางด่าน C.A.A.M. + แผงฟินช์ + ประตูเหล็ก", "game.arkane.placeStageBlocks();"], ["ร้านฟินช์: ตั้งด่านสินค้า", "game.arkane.setShopStage();"], ["Chapter 2: เช้าวันที่ 2 (โรงเตี๊ยม)", "game.arkane.morningDay2();"], ["ไฮนซ์ลาตี้ (ส่งต่อ Perry)", "game.arkane.heinzFarewell();"], ["สรุปตี้ & เป้าหมาย (โน้ต)", "game.arkane.partyNote();"], ["Chapter 2: ไฮนซ์เข้าตี้", "game.arkane.joinHeinz();"], ["เชื่อมโรงเตี๊ยม ⇄ ย่านท่าเรือ", "game.arkane.linkInn();"], ["ย่านท่าเรือ: สลับเช้า/กลางคืน", "game.arkane.toggleDistrictTime();"], ["Chapter 2: โกดัง 4 วาง NPC", "game.arkane.placeWh4Npcs();"], ["จ่ายรางวัล C.A.A.M. (+25 gp ทุกคน)", "game.arkane.payCaamReward();"], ["สร้างฉาก: โรงเตี๊ยม ชั้นพัก (ห้องแยก)", "game.arkane.createInnScene();"], ["เปิด/ปิดไฟฉาย", "game.arkane.toggleLight();"], ["ส่งข้อความเปิดเรื่องให้ผู้เล่น", "game.arkane.sendIntros();"], ["ให้ XP", "game.arkane.giveXp();"], ["เนื้อเรื่องผู้เล่น (DM)", "game.arkane.openStory();"], ["เริ่มฉากซ้อม", "game.arkane.startTutorial();"], ["ขอให้ผู้เล่นทอยเช็ค", "game.arkane.requestRoll();"], ["ขอทอยเช็ค", "game.arkane.askCheck();"], ["เพอร์รี่: ทอยล่ากลางคืน (ลับ)", "game.arkane.perryHunt();"], ["เริ่ม Chapter 1: ล้างของจากฉากซ้อม", "game.arkane.startChapter1();"], ["Chapter 1: ตัวช่วย DM", "game.arkane.ch1Tracker();"], ["สร้าง Chapter 2: โกดังหมายเลข 4", "game.arkane.createChapter(2).then(s => s?.view());"], ["สร้าง Chapter 3: โรงพยาบาลทหารผ่านศึก", "game.arkane.createChapter(3).then(s => s?.view());"], ["สร้าง Chapter 4: รอยแยกใต้เมือง", "game.arkane.createChapter(4).then(s => s?.view());"], ["นำเข้าตัวละครจาก Character Ledger", "game.arkane.importLedger();"], ["นำเข้าอัตโนมัติ: สแกนโฟลเดอร์ arkane-import", "game.arkane.scanImportFolder(false);"], ["สร้างฉาก: บาร์ The Rusty Wand", "game.arkane.createBarScene();"], ["สร้างฉาก: แผนที่เมืองอาร์คเคน", "game.arkane.createCityScene();"], ["สร้างฉาก: แผนที่โลก Earth-Prime", "game.arkane.createWorldScene();"], ["สร้างฉาก: Chapter 1 ครบทุกแมพ", "game.arkane.createAllCh1();"], ["เชื่อมแมพ Chapter 1", "game.arkane.linkCh1(); game.arkane.linkBarStairs(false);"], ["สร้างฉาก: Chapter 1 แมพใหญ่", "game.arkane.createBigCh1();"], ["ซ่อมขนาดแมพ", "game.arkane.fixScenes();"], ["ปรับขนาดแมพ (×1 / ×2)", "game.arkane.scaleDialog();"], ["ใส่รูปแมพคืน", "game.arkane.fixBackgrounds();"], ["ปรับความสว่างแมพ", "game.arkane.brightnessDialog();"], ["สร้าง NPC Chapter 1", "game.arkane.createNpcs();"], ["สร้างตัวละครผู้เล่น", "game.arkane.createPlayers();"], ["ใส่รูปไอเทม", "game.arkane.applyArt(false);"], ["เลเวลอัพ", "game.arkane.levelUp();"], ["เพิ่มที่กำบังในฉากบาร์", "game.arkane.addBarCover(false);"], ["ตลาดมืด: สร้าง/เติมของร้านฟินช์", "game.arkane.createBlackMarket();"], ["ฉากซ้อม: สร้าง/เปิด", "game.arkane.createTutorial();"], ["ฉากซ้อม: รีเซ็ต", "game.arkane.resetTutorial();"], ["วาง NPC ลงฉาก Chapter 1", "game.arkane.placeNpcs(false, true);"], ["สร้างฉาก: อู่ซ่อมเรือร้าง (ภายใน)", "game.arkane.createShedScene().then(s => s?.view());"], ["สร้างปืนและของในเกม", "game.arkane.createItems();"], ["บรรจุกระสุน", "game.arkane.reload();"], ["ซ่อมปืน (เพิ่มปุ่มยิง)", "game.arkane.fixGuns();"], ["ทดสอบเสียงและเอฟเฟกต์ปืน", "game.arkane.testFx();"]]) {
+    for (const [name, command] of [["มื้อค่ำ (เปิดโต๊ะอาหาร)", "game.arkane.dinner.start();"], ["เพอร์รี่: สร้างตัวละคร", "game.arkane.perry.create();"], ["เพอร์รี่: เข้าตี้ (เลเวล+XP เท่าตี้)", "game.arkane.perry.join();"], ["เปลี่ยนชุดตัวละครผู้เล่น (เลือกโทเคนก่อน)", "game.arkane.outfit();"], ["สวมอาวุธ+เกราะให้ทุกคน และปิด Auto Equip (Argon)", "game.arkane.equipAll();"], ["จัดชุดอาวุธบน HUD ให้ทุกคน (Argon)", "game.arkane.weaponSets({ force: true });"], ["ขว้างตะเกียงน้ำมัน", "game.arkane.throwOil();"], ["ผลัก (Shove)", "game.arkane.shove();"], ["ถอยตัว (Disengage)", "game.arkane.disengage();"], ["ล้างวงไฟน้ำมัน", "game.arkane.clearOil();"], ["ใส่ปุ่มต่อสู้ให้ตัวละคร (ขว้างน้ำมัน/ผลัก/ถอยตัว)", "game.arkane.combatFeats();"], ["ใส่ชุดความสามารถตามอาชีพ+คลาส (ทุกคน เลเวล 2)", "game.arkane.applyProfessions();"], ["คืนของเริ่มต้น (ตัวละครที่เลือก / ไฮนซ์)", "game.arkane.restoreKit();"], ["ใส่รูปและคำอธิบายสกิล", "game.arkane.skillIcons(true);"], ["พาผู้เล่นไปฉาก", "game.arkane.goToScene();"], ["วางรถลงฉาก (เก๋ง / รถตู้)", "game.arkane.placeVehicle();"], ["กระเป๋าเงิน (ลากเหรียญ)", "game.arkane.openPurse();"], ["แก้ร้านฟินช์ขึ้น Free (ตั้งค่า Item Piles)", "game.arkane.ensureItemPiles();"], ["วิ่ง (Dash) / เร่งเครื่อง", "game.arkane.dash();"], ["พุ่งชน (รถ)", "game.arkane.ram();"], ["ขึ้น/ลงรถ (เลือกที่นั่ง)", "game.arkane.ridePrompt();"], ["เปิด/ปิดจำกัดระยะเดินใน combat", "game.arkane.toggleMoveLimit();"], ["ให้ทุกคนลงจากรถ", "game.arkane.unloadAll();"], ["ส่งเงินให้เพื่อน", "game.arkane.giveMoney();"], ["เล่นเพลงประกอบ (เลือกเอง)", "game.arkane.pickTrack();"], ["ไฮนซ์ลาตี้ (ส่งต่อ Perry)", "game.arkane.heinzFarewell();"], ["สรุปตี้ & เป้าหมาย (โน้ต)", "game.arkane.partyNote();"], ["เปิด/ปิดไฟฉาย", "game.arkane.toggleLight();"], ["ให้ XP", "game.arkane.giveXp();"], ["เริ่มฉากซ้อม", "game.arkane.startTutorial();"], ["ขอให้ผู้เล่นทอยเช็ค", "game.arkane.requestRoll();"], ["ขอทอยเช็ค", "game.arkane.askCheck();"], ["เพอร์รี่: ทอยล่ากลางคืน (ลับ)", "game.arkane.perryHunt();"], ["นำเข้าตัวละครจาก Character Ledger", "game.arkane.importLedger();"], ["นำเข้าอัตโนมัติ: สแกนโฟลเดอร์ arkane-import", "game.arkane.scanImportFolder(false);"], ["สร้างฉาก: แผนที่เมืองอาร์คเคน", "game.arkane.createCityScene();"], ["สร้างฉาก: แผนที่โลก Earth-Prime", "game.arkane.createWorldScene();"], ["สร้างตัวละครผู้เล่น", "game.arkane.createPlayers();"], ["ใส่รูปไอเทม", "game.arkane.applyArt(false);"], ["เลเวลอัพ", "game.arkane.levelUp();"], ["ตลาดมืด: สร้าง/เติมของร้านฟินช์", "game.arkane.createBlackMarket();"], ["ฉากซ้อม: สร้าง/เปิด", "game.arkane.createTutorial();"], ["ฉากซ้อม: รีเซ็ต", "game.arkane.resetTutorial();"], ["สร้างปืนและของในเกม", "game.arkane.createItems();"], ["บรรจุกระสุน", "game.arkane.reload();"], ["ซ่อมปืน (เพิ่มปุ่มยิง)", "game.arkane.fixGuns();"], ["ทดสอบเสียงและเอฟเฟกต์ปืน", "game.arkane.testFx();"]]) {
       if (!game.macros.getName(name)) await Macro.create({ name, type: "script", command, img: name === "ขอทอยเช็ค" ? "icons/svg/d20-grey.svg" : "icons/svg/castle.svg", folder: mf?.id, ...(["บรรจุกระสุน", "ทดสอบเสียงและเอฟเฟกต์ปืน", "ขว้างตะเกียงน้ำมัน", "ผลัก (Shove)", "ถอยตัว (Disengage)", "เปิด/ปิดไฟฉาย", "ส่งเงินให้เพื่อน", "กระเป๋าเงิน (ลากเหรียญ)", "วิ่ง (Dash) / เร่งเครื่อง", "พุ่งชน (รถ)", "ขึ้น/ลงรถ (เลือกที่นั่ง)", "ขอทอยเช็ค"].includes(name) ? { ownership: { default: 2 } } : {}) });
     }
   } catch (e) { console.error(MOD, "scene macros", e); }
   initHotbar().catch((e) => console.error(MOD, "hotbar early", e));   // do not wait on the slow steps below
-  // First launch: build the Chapter 1 big map automatically so it is ready in the Scenes tab
-  try {
-    if (!game.settings.get(MOD, "mapsDone")) {
-      await createBigCh1();
-      await game.settings.set(MOD, "mapsDone", true);
-    }
-  } catch (e) { console.error(MOD, "big map", e); ui.notifications.warn("Arkane 1920s: สร้างแมพใหญ่อัตโนมัติไม่สำเร็จ ลองกดมาโคร 'สร้างฉาก: Chapter 1 แมพใหญ่' หรือดู Console (F12)"); }
   try {
     if (game.user.isGM && game.settings.get(MOD, "contentVer") < 12) {
-      await createItems(); await createNpcs(); await createPlayers();
+      await createItems(); await createPlayers();
       if (!game.actors.find((a) => a.getFlag(MOD, "merchant"))) await createBlackMarket();
-      await game.settings.set(MOD, "itemsDone", true); await game.settings.set(MOD, "npcsDone", true); await game.settings.set(MOD, "contentVer", 12);
+      await game.settings.set(MOD, "itemsDone", true); await game.settings.set(MOD, "contentVer", 12);
     }
   } catch (e) { console.error(MOD, "content v3", e); }
   try { const hz = game.user.isGM && game.actors.find((a) => a.getFlag(MOD, "pc") === "heinz"); if (hz && hz.getFlag(MOD, "later") === undefined && !hz.getFlag(MOD, "joined")) await hz.setFlag(MOD, "later", true); } catch (e) { console.warn(MOD, "heinz later", e); }
-  try {
-    if (game.user.isGM && (game.settings.get(MOD, "npcsPlaceVer") ?? 0) < 2) {
-      await placeNpcs(true, game.settings.get(MOD, "npcsPlaced")); // v2: corrected cellar spots (move tokens placed by v1)
-      await game.settings.set(MOD, "npcsPlaced", true); await game.settings.set(MOD, "npcsPlaceVer", 2);
-    }
-  } catch (e) { console.error(MOD, "place npcs", e); }
-  try {
-    if (game.user.isGM && !game.settings.get(MOD, "shedDone") && game.scenes.getName("Chapter 1: ย่านท่าเรือ (แมพใหญ่)")) {
-      await createShedScene(); await clearDistrictLair(); await game.settings.set(MOD, "shedDone", true);
-    }
-  } catch (e) { console.error(MOD, "shed", e); }
-  try { if (game.user.isGM) await addBarCover(true); } catch (e) { console.error(MOD, "cover", e); }
-  try { if (game.user.isGM) await linkBarStairs(true); } catch (e) { console.error(MOD, "stairs", e); }
   try { if (game.user.isGM) await fixGuns(true); } catch (e) { console.error(MOD, "fixGuns", e); }
   try { if (game.user.isGM) await applyArt(true); } catch (e) { console.error(MOD, "art", e); }
   try { if (game.user.isGM && !game.settings.get(MOD, "tutorialDone")) { await createTutorial(); await game.settings.set(MOD, "tutorialDone", true); } } catch (e) { console.error(MOD, "tutorial", e); }
   Hooks.on("createItem", (it) => { if (game.user.isGM && it.isEmbedded) ensureAttack(it).catch(() => {}); });
   try { if (!game.settings.get(MOD, "itemsDone")) { await createItems(); await game.settings.set(MOD, "itemsDone", true); } } catch (e) { console.error(MOD, "items", e); }
   try { if (game.user.isGM) { const n = await (await import("./gear.js?v=21")).migrateUmbrella(); if (n) ui.notifications.info(`เปลี่ยนร่มกันกระสุนเป็นอาวุธแล้ว ${n} ชิ้น`); } } catch (e) { console.error(MOD, "umbrella migrate", e); }
-  try { if (!game.settings.get(MOD, "npcsDone")) { await createNpcs(); await game.settings.set(MOD, "npcsDone", true); } } catch (e) { console.error(MOD, "npcs", e); }
   try { if (game.user.isGM && game.settings.get(MOD, "ledgerAuto")) await scanImportFolder(true); } catch (e) { console.error(MOD, "ledger auto import", e); }
   try { const n = await tagDmNotes(); if (n) console.log(MOD, `hid ${n} DM map notes from players`); } catch (e) { console.error(MOD, "dm notes", e); }
   try { await balancePrices(true); } catch (e) { console.error(MOD, "prices", e); }
   try { await ensureMusic(); } catch (e) { console.error(MOD, "music", e); }
-  try { await ensureStoryJournal(); } catch (e) { console.error(MOD, "story journal", e); }
   console.log("Arkane 1920s | ready: all startup steps finished");
 });
 

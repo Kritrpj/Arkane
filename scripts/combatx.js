@@ -17,7 +17,9 @@ const centerOf = (t) => { const r = rectOf(t); return { x: r.x + r.w / 2, y: r.y
 function gapFt(a, b) {   // empty space between two token rectangles, in feet (0 = touching, also diagonally)
   const A = rectOf(a), B = rectOf(b), s = canvas.grid.size;
   const dx = Math.max(A.x - (B.x + B.w), B.x - (A.x + A.w), 0), dy = Math.max(A.y - (B.y + B.h), B.y - (A.y + A.h), 0);
-  return Math.max(dx, dy) / s * gridFt();
+  // free movement (gridless): tokens rarely touch exactly, so up to half a square (2.5 ft) of gap still counts as touching
+  const slack = canvas.grid.type === CONST.GRID_TYPES.GRIDLESS ? gridFt() / 2 : 0;
+  return Math.max(0, Math.max(dx, dy) / s * gridFt() - slack);
 }
 const saveMod = (actor, ab) => {
   const a = actor?.system?.abilities?.[ab]; if (!a) return 0;
@@ -29,6 +31,11 @@ const prof = (actor) => Number(actor?.system?.attributes?.prof ?? 2) || 0;
 const hp = (actor) => Number(actor?.system?.attributes?.hp?.value ?? 1);
 const down = (t) => !t?.actor || hp(t.actor) <= 0 || [...(t.actor.statuses ?? [])].some((s) => BAD.includes(s));
 const cbtOf = (id) => game.combat?.combatants.find((c) => c.tokenId === id);
+// wait until a roll's result is on screen (Dice So Nice animation, or a short pause) before anything moves
+const waitRoll = async (msg) => {
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  try { if (game.dice3d && msg?.id) await Promise.race([game.dice3d.waitFor3DAnimationByMessageID(msg.id), nap(6000)]); else await nap(700); } catch { /* ignore */ }
+};
 const say = (content, token) => ChatMessage.create({ speaker: ChatMessage.getSpeaker({ token }), content: `<div class="rw-card">${content}</div>` });
 
 // ---------------------------------------------------------------- GM executor (a player's client asks, the GM client does it)
@@ -44,13 +51,14 @@ async function gmDo(d) {
     }
     case "x-gunxp": return (await import("./items.js?v=21")).gmGunXp(d);
     case "x-gunspell": return (await import("./items.js?v=21")).syncReloadSpell(fromUuidSync(d.actor));
-    case "x-steal": return (await import("./stealth.js?v=21")).gmSteal(d);
-    case "x-give": return (await import("./bag.js?v=21")).gmGive(d);
-    case "x-ground": return (await import("./bag.js?v=21")).gmGround(d);
+    case "x-steal": return (await import("./stealth.js?v=22")).gmSteal(d);
+    case "x-give": return (await import("./bag.js?v=22")).gmGive(d);
+    case "x-ground": return (await import("./bag.js?v=22")).gmGround(d);
     case "x-move": if (tok) await tok.update({ x: d.x, y: d.y }, { arkaneInternal: true, animate: true }); return;
     case "x-prone": try { await tok?.actor?.toggleStatusEffect?.("prone", { active: true }); } catch (e) { console.warn(MOD, "prone", e); } return;
     case "x-tpl": await scene?.createEmbeddedDocuments("MeasuredTemplate", [{ t: "circle", x: d.x, y: d.y, distance: d.dist, user: d.user,
       fillColor: "#ff6a00", borderColor: "#ff3300", flags: { [MOD]: { oil: true, round: d.round ?? null, dc: d.dc ?? null } } }]); return;
+    case "x-spill": if (scene) await (await import("./arena.js?v=11")).spillOil(scene, { x: d.x, y: d.y }, d.dist ?? 5, { lit: d.lit !== false }); return;
     case "x-flag": { const c = scene && game.combats.find((k) => k.combatants.get(d.cbt)); const cb = c?.combatants.get(d.cbt); if (cb) await cb.setFlag(MOD, d.key, d.val); return; }
   }
 }
@@ -96,8 +104,8 @@ export async function throwOil() {
     if (!ok) { const r = await new Roll("1d4").evaluate(); amt = r.total; await asGM({ t: "x-dmg", scene: canvas.scene.id, token: t.id, amount: amt, type: "fire" }); }
     rows.push(`<li><b>${esc(t.name)}</b> เซฟ DEX ${sv.total} (DC ${dc}) → ${ok ? "ผ่าน ไม่โดน" : `ไฟลวก <b>${amt}</b> Fire`}</li>`);
   }
-  await asGM({ t: "x-tpl", scene: canvas.scene.id, x: pt.x, y: pt.y, dist: R, user: game.user.id, round: game.combat?.round ?? null, dc });
-  await say(`<div class="rw-title">${esc(me.name)} ขว้างตะเกียงน้ำมัน!</div>ระยะ ${Math.round(range)} ฟุต · ตะเกียงแตก ไฟลุกเป็นวงรัศมี ${R} ฟุต<br>${rows.length ? `<ul>${rows.join("")}</ul>` : "ไม่มีใครอยู่ในวงไฟ"}<small>ไฟค้างบนพื้นอยู่ 3 รอบ คนที่เริ่มเทิร์นในวงไฟ ระบบทอยเซฟ DEX ให้เองอัตโนมัติ ไม่ผ่านโดน 1d4 Fire · คนที่เดินเข้าไป DM ตัดสินเอง</small>`, me);
+  await asGM({ t: "x-spill", scene: canvas.scene.id, x: pt.x, y: pt.y, dist: R, lit: true });   // 2026-11-28: a surface zone (oil, burning) instead of the old fire circle
+  await say(`<div class="rw-title">${esc(me.name)} ขว้างตะเกียงน้ำมัน!</div>ระยะ ${Math.round(range)} ฟุต · ตะเกียงแตก ไฟลุกเป็นวงรัศมี ${R} ฟุต<br>${rows.length ? `<ul>${rows.join("")}</ul>` : "ไม่มีใครอยู่ในวงไฟ"}<small>น้ำมันหกเป็นโซนน้ำมันรัศมี ${R} ฟุตและลุกไหม้ 3 รอบ แล้วไหม้หมด · คนที่เริ่มเทิร์นในโซน: เซฟ DEX DC 10 พลาดโดน 2d4 Fire + ลื่นล้ม (DM อนุมัติ) · ไฟลามไปน้ำมันที่ติดกันได้ · คนที่เดินผ่านตัวเปียกน้ำมัน</small>`, me);
 }
 export async function clearOil() {
   if (!game.user.isGM) return ui.notifications.warn("เฉพาะ GM");
@@ -108,7 +116,7 @@ export async function clearOil() {
 
 // ---------------------------------------------------------------- Shove (2024: target STR or DEX save vs 8 + STR mod + prof; push 5 ft or knock prone)
 const sizeIdx = (a) => Math.max(0, SIZES.indexOf(a?.system?.traits?.size ?? "med"));
-export async function shove() {
+export async function shove(mode) {   // our table: Shove = push back 5 ft only
   const me = canvas.tokens.controlled[0]?.document, tgt = game.user.targets.first()?.document;
   if (!me?.actor) return ui.notifications.warn("เลือกโทเคนของตัวเองก่อน");
   if (!tgt?.actor) return ui.notifications.warn("เล็งเป้าก่อน (คลิกศัตรูแล้วกด T)");
@@ -119,22 +127,14 @@ export async function shove() {
   const useStr = saveMod(tgt.actor, "str") >= saveMod(tgt.actor, "dex"), ab = useStr ? "str" : "dex";
   const sv = await new Roll("1d20 + @m", { m: saveMod(tgt.actor, ab) }).evaluate();
   const ok = sv.total >= dc;
-  await sv.toMessage({ speaker: ChatMessage.getSpeaker({ token: tgt }), flavor: `${esc(tgt.name)} ต้านการผลักของ ${esc(me.name)} (เซฟ ${ab.toUpperCase()} · DC ${dc})` });
+  await waitRoll(await sv.toMessage({ speaker: ChatMessage.getSpeaker({ token: tgt }), flavor: `${esc(tgt.name)} ต้านการผลักของ ${esc(me.name)} (เซฟ ${ab.toUpperCase()} · DC ${dc})` }));
   if (ok) return say(`<b>${esc(tgt.name)}</b> ยืนมั่น ไม่ถูกผลัก`, me);
-  const how = await D().wait({ window: { title: `ผลัก ${tgt.name}` }, content: "<p>เลือกผลที่ต้องการ</p>",
-    buttons: [{ action: "push", label: "ผลักออกไป 5 ฟุต", default: true }, { action: "prone", label: "ล้มลง (Prone)" }] }).catch(() => null);
+  const how = "push";   // table rule: Shove only pushes back 5 ft (no "knock prone" option)
   if (!how || how === "cancel") return;
   if (how === "prone") { await asGM({ t: "x-prone", scene: tgt.parent.id, token: tgt.id }); return say(`<b>${esc(me.name)}</b> ผลัก <b>${esc(tgt.name)}</b> ล้มลง (Prone)`, me); }
-  // push one grid square directly away
-  const s = canvas.grid.size, a = centerOf(me), b = centerOf(tgt), len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  const nx = tgt.x + Math.round((b.x - a.x) / len) * s, ny = tgt.y + Math.round((b.y - a.y) / len) * s;
-  const c0 = centerOf(tgt), c1 = { x: c0.x + (nx - tgt.x), y: c0.y + (ny - tgt.y) };
-  let blocked = false;
-  try { blocked = !!CONFIG.Canvas.polygonBackends.move.testCollision(c0, c1, { type: "move", mode: "any" }); } catch (e) { console.warn(MOD, "collision", e); }
-  const occupied = tgt.parent.tokens.some((t) => t.id !== tgt.id && Math.abs(t.x - nx) < s * 0.5 && Math.abs(t.y - ny) < s * 0.5);
-  if (blocked || occupied) return say(`<b>${esc(me.name)}</b> ผลัก <b>${esc(tgt.name)}</b> แต่${blocked ? "มีกำแพงขวาง" : "มีคนยืนอยู่ด้านหลัง"} เลยไม่เลื่อน`, me);
-  await asGM({ t: "x-move", scene: tgt.parent.id, token: tgt.id, x: nx, y: ny });
-  return say(`<b>${esc(me.name)}</b> ผลัก <b>${esc(tgt.name)}</b> ถอยไป 5 ฟุต`, me);
+  // push one square directly away: walls / props / people / ledges are handled on the GM side (arena.js: bump 1d4, falls 1d6 per 10 ft)
+  const { requestPush } = await import("./arena.js?v=11");
+  return requestPush({ scene: tgt.parent.id, token: tgt.id, by: me.id });
 }
 
 // ---------------------------------------------------------------- Disengage + Opportunity Attack
@@ -154,6 +154,38 @@ const oaActivity = (actor) => {
   const acts = (actor?.items ?? []).filter((i) => i.type === "weapon").flatMap((i) => [...(i.system.activities ?? [])].filter((a) => a.type === "attack"));
   return acts.find((a) => a.attack?.type?.value === "melee") ?? acts[0] ?? null;
 };
+// what an Opportunity Attack is made with (player characters: based on what is in their hands, from the bag slots)
+//  1) melee weapon in the main hand  2) melee weapon in the off hand  3) holding a gun/bow: hit with the gun butt (improvised 1d4)
+//  4) empty hands: fist (a "หมัด" weapon item if the character has one, otherwise Unarmed Strike 1 + STR)
+const meleeAct = (i) => (i?.type === "weapon" ? [...(i.system.activities ?? [])].find((a) => a.type === "attack" && a.attack?.type?.value === "melee") ?? null : null);
+function oaPlan(actor) {
+  const slots = actor?.getFlag?.(MOD, "slots");
+  if (!slots) { const act = oaActivity(actor); return act ? { kind: "act", act, label: act.item?.name ?? "อาวุธ" } : null; }   // NPCs: as before
+  const main = actor.items.get(slots.weapon), off = actor.items.get(slots.shield);
+  for (const w of [main, off]) { const act = meleeAct(w); if (act) return { kind: "act", act, label: w.name }; }
+  const gun = [main, off].find((w) => w?.type === "weapon");
+  if (gun) return { kind: "butt", label: `สันของ${gun.name}` };
+  const fist = actor.items.find((i) => i.type === "weapon" && /หมัด|unarmed/i.test(i.name) && meleeAct(i));
+  if (fist) return { kind: "act", act: meleeAct(fist), label: fist.name };
+  return { kind: "fist", label: "หมัด (Unarmed Strike)" };
+}
+// gun butt / bare fist: rolled here (no item needed), damage sent to the GM like the other combat extras
+async function strikeBare(att, tgt, plan, sceneId) {
+  const a = att.actor, str = abMod(a, "str");
+  const brawler = a.items.some((i) => /tavern brawler/i.test(i.name));
+  const butt = plan.kind === "butt";
+  const toHit = str + (butt ? (brawler ? prof(a) : 0) : prof(a));                  // improvised: proficient only with Tavern Brawler (2024)
+  const r = await new Roll("1d20 + @m", { m: toHit }).evaluate();
+  const nat = r.dice[0]?.total, ac = Number(tgt.actor?.system?.attributes?.ac?.value ?? 10);
+  const hit = nat === 20 || (nat !== 1 && r.total >= ac);
+  await waitRoll(await r.toMessage({ speaker: ChatMessage.getSpeaker({ token: att }), flavor: `โจมตีสวน (Reaction) ใส่ ${esc(tgt.name)} ด้วย<b>${esc(plan.label)}</b>${butt ? " (อาวุธจำเป็น)" : ""} → <b>${hit ? (nat === 20 ? "คริติคอล!" : "โดน") : "พลาด"}</b>` }));
+  if (!hit) return;
+  const formula = butt ? `${nat === 20 ? 2 : 1}d4 + @m` : "1 + @m";
+  const d = await new Roll(formula, { m: str }).evaluate();
+  const amt = Math.max(1, d.total);
+  await waitRoll(await d.toMessage({ speaker: ChatMessage.getSpeaker({ token: att }), flavor: `ดาเมจ${esc(plan.label)} (Bludgeoning)` }));
+  await asGM({ t: "x-dmg", scene: sceneId, token: tgt.id, amount: amt, type: "bludgeoning" });
+}
 const rmode = () => { try { return game.settings.get(MOD, "reactionMode"); } catch { return "prompt"; } };
 // who answers for this creature: its (online) player owner, otherwise the GM
 function responderId(actor) {
@@ -187,7 +219,7 @@ async function onReactionMsg(d) {
     if (!att?.actor || responderId(att.actor) !== game.user.id) return;
     const c = cbtOf(att.id); if (used(c) || down(att)) return;
     if (d.t === "r-oa") {
-      const tgt = scene.tokens.get(d.tgt); if (!tgt || !oaActivity(att.actor)) return;
+      const tgt = scene.tokens.get(d.tgt); if (!tgt || !oaPlan(att.actor)) return;
       if (rmode() !== "auto" && !(await ask("โจมตีสวน (Reaction)", `<b>${esc(tgt.name)}</b> เดินออกจากระยะของ <b>${esc(att.name)}</b><br>ใช้ Reaction โจมตีสวนไหม? (ใช้แล้วเสีย Reaction ของรอบนี้)`, "โจมตีสวน", "ไม่ใช้"))) return;
       return oaUse(att.id, tgt.id, scene.id);
     }
@@ -208,10 +240,12 @@ async function oaUse(attId, tgtId, sceneId) {
   if (!game.user.isGM && !att.actor.isOwner) return ui.notifications.warn("ปุ่มนี้สำหรับเจ้าของตัวละครที่จะโจมตีสวน หรือ GM");
   const c = cbtOf(att.id);
   if (c?.getFlag(MOD, "reaction")) return ui.notifications.warn(`${att.name} ใช้ Reaction ไปแล้วในรอบนี้`);
-  const act = oaActivity(att.actor);
-  if (!act) return ui.notifications.warn(`${att.name} ไม่มีอาวุธที่ตีได้ ใช้ปุ่มโจมตีบนชีตเอง`);
+  const plan = oaPlan(att.actor);
+  if (!plan) return ui.notifications.warn(`${att.name} ไม่มีอาวุธที่ตีได้ ใช้ปุ่มโจมตีบนชีตเอง`);
   try { tgt.object?.setTarget?.(true, { user: game.user, releaseOthers: true, groupSelection: false }); } catch {}
   if (c) await asGM({ t: "x-flag", scene: sceneId, cbt: c.id, key: "reaction", val: true });
+  if (plan.kind !== "act") { try { await strikeBare(att, tgt, plan, sceneId); } catch (e) { console.warn(MOD, "oa bare", e); } return; }
+  const act = plan.act;
   try { await act.use({ event: new Event("click") }, { configure: false }, {}); }
   catch (e) { console.warn(MOD, "oa use", e); ui.notifications.warn("โจมตีอัตโนมัติไม่สำเร็จ ให้กดอาวุธบนชีตเอง (Reaction ถูกหักไปแล้ว)"); }
 }
@@ -257,24 +291,82 @@ export function registerCombatX() {
   hookReactions();
 
   // remember where the mover started; once the move is done, look for enemies it just left
+  // ---- Opportunity Attack while moving: the mover is STOPPED at the edge of the enemy's reach (still in reach), then the enemy may strike.
+  // Checked on the mover's own client before the move is written, so the token never runs past. After the attack the mover may walk on;
+  // the same enemy does not stop them again in this turn.
+  const provoked = new Map();   // "combat:round:turn:mover" -> Set of enemy token ids that already had their chance
+  const turnKey = (doc) => `${game.combat?.id}:${game.combat?.round}:${game.combat?.turn}:${doc.id}`;
+  const samplePath = (raw) => {   // raw: top-left points; returns points every quarter square, with the index each raw point lands on
+    const s0 = canvas.grid.size, pts = [raw[0]], at = [0];
+    for (let i = 1; i < raw.length; i++) {
+      const a = raw[i - 1], b = raw[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (s0 / 4)));
+      for (let k = 1; k <= n; k++) pts.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
+      at.push(pts.length - 1);
+    }
+    return { pts, at };
+  };
+  // earliest point where the mover leaves an enemy's reach -> { stopIdx, ids }
+  const firstExit = (doc, pts) => {
+    const done = provoked.get(turnKey(doc)) ?? new Set();
+    let best = null;
+    for (const e of doc.parent.tokens) {
+      if (e.id === doc.id || done.has(e.id) || !enemies(doc, e) || down(e) || !cbtOf(e.id)) continue;
+      if (cbtOf(e.id)?.getFlag(MOD, "reaction") || !oaPlan(e.actor)) continue;
+      const reach = reachOf(e.actor), within = (g) => g <= reach - gridFt() + 0.01;
+      let wasIn = false;
+      for (let i = 0; i < pts.length; i++) {
+        const inside = within(gapFt({ x: pts[i].x, y: pts[i].y, width: doc.width, height: doc.height }, e));
+        if (inside) wasIn = true;
+        else if (wasIn) { const stop = i - 1; if (!best || stop < best.stopIdx) best = { stopIdx: stop, ids: [e.id] }; else if (stop === best.stopIdx) best.ids.push(e.id); break; }
+      }
+    }
+    return best;
+  };
   Hooks.on("preUpdateToken", (doc, ch, opt) => {
-    if (("x" in ch || "y" in ch) && !opt?.arkaneInternal && !opt?.arkaneRide) opt.arkaneFrom = { x: doc.x, y: doc.y };
+    try {
+      if (!("x" in ch || "y" in ch) || opt?.arkaneInternal || opt?.arkaneRide) return;
+      if (!game.combat?.started || doc.parent?.id !== canvas.scene?.id) return;
+      const mc = cbtOf(doc.id); if (!mc || mc.getFlag(MOD, "disengage") || down(doc)) return;
+      const mv = opt?.movement?.[doc.id], wps = Array.isArray(mv?.waypoints) ? mv.waypoints : [];
+      const raw = [{ x: doc.x, y: doc.y }, ...wps.filter((w) => Number.isFinite(w?.x) && Number.isFinite(w?.y)).map((w) => ({ x: w.x, y: w.y })), { x: ch.x ?? doc.x, y: ch.y ?? doc.y }];
+      const { pts, at } = samplePath(raw);
+      const hit = firstExit(doc, pts); if (!hit) return;
+      const stop = pts[Math.max(0, hit.stopIdx)];
+      const key0 = turnKey(doc), set0 = provoked.get(key0) ?? new Set(); hit.ids.forEach((i) => set0.add(i)); provoked.set(key0, set0);
+      if (Math.abs(stop.x - doc.x) < 1 && Math.abs(stop.y - doc.y) < 1) {   // leaving reach on the very first step: no move at all, ask for the attack now
+        setTimeout(() => fireOA(doc, hit.ids), 0);
+        return false;
+      }
+      ch.x = stop.x; ch.y = stop.y;
+      if (wps.length) {   // keep only the waypoints before the stop, then end at the stop
+        const keep = wps.filter((w, i) => at[i + 1] <= hit.stopIdx);
+        const last = wps[Math.max(0, keep.length - 1)] ?? wps[0];
+        mv.waypoints = [...keep, { ...last, x: stop.x, y: stop.y }];
+      }
+      if (opt.arkaneCost != null) {   // movement limit already charged the full move: charge only up to the stop
+        const s0 = canvas.grid.size, c = (p) => ({ x: p.x + doc.width * s0 / 2, y: p.y + doc.height * s0 / 2 });
+        opt.arkaneCost = canvas.grid.measurePath([c({ x: doc.x, y: doc.y }), c(stop)]).distance;
+      }
+      opt.arkaneOA = { ids: hit.ids, x: stop.x, y: stop.y };
+    } catch (e) { console.warn(MOD, "opportunity attack (stop)", e); }
   });
+  async function fireOA(doc, ids) {
+    try { canvas.interface.createScrollingText(doc.object?.center ?? { x: doc.x, y: doc.y }, "หยุด! โดนโจมตีสวน", { anchor: CONST.TEXT_ANCHOR_POINTS.TOP, direction: CONST.TEXT_ANCHOR_POINTS.TOP, distance: (doc.object?.h ?? 100) * 1.2, duration: 2600, fontSize: 30, fill: "#FFB347", stroke: 0x000000, strokeThickness: 5, jitter: 0 }); } catch { /* ignore */ }
+    game.socket.emit(SOCK, { t: "text", scene: doc.parent.id, token: doc.id, text: "หยุด! โดนโจมตีสวน", kind: "warn" });
+    for (const id of ids) {
+      const e = doc.parent.tokens.get(id); if (!e) continue;
+      const msg = { t: "r-oa", scene: doc.parent.id, att: e.id, tgt: doc.id };
+      if (rmode() === "off" || !responderId(e.actor)) await chatOA(e, doc);
+      else { game.socket.emit(SOCK, msg); onReactionMsg(msg); }
+    }
+  }
   Hooks.on("updateToken", async (doc, ch, opt, userId) => {
     try {
-      if (userId !== game.user.id || !opt?.arkaneFrom || !game.combat?.started || doc.parent?.id !== canvas.scene?.id) return;
-      const mc = cbtOf(doc.id); if (!mc || mc.getFlag(MOD, "disengage") || down(doc)) return;
-      const from = { ...doc.toObject(), x: opt.arkaneFrom.x, y: opt.arkaneFrom.y, width: doc.width, height: doc.height };
-      for (const e of doc.parent.tokens) {
-        if (e.id === doc.id || !enemies(doc, e) || down(e) || !cbtOf(e.id)) continue;
-        const reach = reachOf(e.actor), within = (g) => g <= reach - gridFt() + 0.01;
-        if (within(gapFt(from, e)) && !within(gapFt(doc, e))) {
-          if (cbtOf(e.id)?.getFlag(MOD, "reaction") || !oaActivity(e.actor)) continue;
-          const msg = { t: "r-oa", scene: doc.parent.id, att: e.id, tgt: doc.id };
-          if (rmode() === "off" || !responderId(e.actor)) await chatOA(e, doc);
-          else { game.socket.emit(SOCK, msg); onReactionMsg(msg); }
-        }
-      }
+      if (userId !== game.user.id || !opt?.arkaneOA) return;
+      const o = opt.arkaneOA;
+      // the stop was ignored by the movement engine: put the token back at the edge of the reach
+      if (Math.abs(doc.x - o.x) > 1 || Math.abs(doc.y - o.y) > 1) await doc.update({ x: o.x, y: o.y }, { arkaneInternal: true, animate: false });
+      await fireOA(doc, o.ids);
     } catch (err) { console.warn(MOD, "opportunity attack", err); }
   });
   Hooks.on("renderChatMessageHTML", (msg, html) => {
@@ -340,14 +432,14 @@ function hookReactions() {
 // ---------------------------------------------------------------- combat buttons as real feats (Argon HUD / character sheet)
 // A feat with a utility activity shows up in Argon's Action / Bonus Action lists; using it runs the matching script.
 const LEGACY_FEATS = [{ key: "oil", fn: () => throwOil() }, { key: "disengage", fn: () => disengage() }];
-const RETIRED = ["oil", "disengage", "shove"];   // buttons that were replaced: removed from characters (oil -> "ใช้ของในกระเป๋า", disengage -> Argon's own Disengage button)
+const RETIRED = ["oil", "disengage", "shove", "shoveprone", "shovepush", "charge"];   // 2026-11-28: ผลักล้ม / ผลักถอย / วิ่งชน removed (Argon's own "ผลัก" pushes back; ramming is for vehicles only)   // buttons that were replaced: removed from characters (oil -> "ใช้ของในกระเป๋า", disengage -> Argon's own Disengage button)
 const COMBAT_FEATS = [
-  { key: "ram", name: "พุ่งชน", type: "action", img: "modules/arkane-1920s/hud/hud-dash.webp", fn: () => import("./vehicle.js?v=23").then((m) => m.ram()),
-    desc: "Action (คนขับเท่านั้น): พุ่งรถชนเป้าที่ Target ไว้ ต้องอยู่ติดรถไม่เกิน 2 ช่อง ทอยโจมตีด้วย DEX + Proficiency เทียบ AC เป้า โดนแล้วเป้ารับดาเมจและถูกผลักถอย รถเสียหายจากแรงกระแทกด้วย" },
+  { key: "ram", name: "พุ่งชน", type: "action", img: "modules/arkane-1920s/hud/hud-dash.webp", fn: () => import("./vehicle.js?v=35").then((m) => m.ram()),
+    desc: "Action (คนขับเท่านั้น): พุ่งรถชนเป้าที่ Target ไว้ ต้องอยู่ติดรถไม่เกิน 2 ช่อง ทอยโจมตีด้วย DEX + Proficiency เทียบ AC เป้า โดนแล้วเป้ารับดาเมจ 2d6 (ใส่รถ 3d6) แล้วเป้าทอยเซฟ DEX (DC 8 + DEX + Proficiency ของคนขับ) พลาด = กระเด็น 10 ฟุตแล้วล้ม (ชนกำแพง/คน/ของ หรือตกที่สูงเจ็บเพิ่ม) ผ่าน = ไม่ล้ม · รถเสียหายจากแรงกระแทกด้วย · ใช้ได้ 1 ครั้งต่อเทิร์น (หัก Action)" },
   { key: "dive", name: "ดิฟหลบ", type: "action", img: "modules/arkane-1920s/hud/hud-disengage.webp", fn: () => disengage("dive"),
     desc: "Action (คนขับเท่านั้น): หักรถหลบออกจากวงล้อมศัตรู เหมือน Disengage เทิร์นนี้ขับออกจากศัตรูโดยไม่โดนโจมตีสวน" },
   { key: "useitem", name: "ใช้ของในกระเป๋า", type: "action", img: "modules/arkane-1920s/hud/hud-useitem.webp", fn: () => useBagItem(),
-    desc: "Action: เปิดรายการของที่ตัวละครมีและใช้ได้ (ยา ของใช้ ตะเกียงน้ำมันที่ขว้างได้ ฯลฯ) เลือกอย่างที่จะใช้ · ตะเกียงน้ำมัน: ขว้างไม่เกิน 60 ฟุต เป้าเซฟ DEX ไม่ผ่านโดน 1d4 Fire วงไฟลุกต่ออีก 3 รอบ" },
+    desc: "Action: เปิดรายการของที่ตัวละครมีและใช้ได้ (ยา ของใช้ ตะเกียงน้ำมันที่ขว้างได้ ฯลฯ) เลือกอย่างที่จะใช้ · ตะเกียงน้ำมัน: ขว้างไม่เกิน 60 ฟุต เป้าเซฟ DEX ไม่ผ่านโดน 1d4 Fire น้ำมันหกเป็นโซนน้ำมันรัศมี 5 ฟุตที่ลุกไหม้ 3 รอบ" },
   { key: "askcheck", name: "ขอทอยเช็ค", type: "action", img: "modules/arkane-1920s/hud/hud-askcheck.webp", fn: () => import("./session.js?v=23").then((m) => m.askCheck()),
     desc: "ขอ GM ให้ทอย Ability Check / ทักษะ (เช่น โน้มน้าว สังเกต ลอบเร้น) · เลือกทักษะ พิมพ์ว่ากำลังทำอะไร ทั้งตี้จะเห็น แล้ว GM กำหนด DC และให้ทอย · ไม่เสีย Action ในการต่อสู้" },
   { key: "oa", name: "โจมตีสวน (Opportunity Attack)", type: "reaction", img: "modules/arkane-1920s/hud/hud-oa.webp", fn: () => manualOA(),
@@ -462,6 +554,28 @@ export async function ensureCombatFeats(actors) {
 }
 // Argon packs small feat buttons two to a column; pull the "ขอทอยเช็ค" button out so it is a full-size button like Cast Spell
 // Argon's own "ถอยหนี / Disengage" button: during your own combat turn it runs our disengage() so the flag that skips opportunity attacks is set
+// Argon puts the held melee weapon in the REACTION panel (for opportunity attacks). We have our own "โจมตีสวน (Opportunity Attack)"
+// button there, so the weapon tile is a duplicate: drop weapon-set tiles from the Reaction panel (Action panel untouched).
+let rxPatched = false;
+function hideReactionWeapon() {
+  const tryPatch = () => {
+    if (rxPatched) return true;
+    const P = ui.ARGON?.components?.main?.find?.((p) => p?.label === "DND5E.Reaction");
+    if (!P) return false;
+    const proto = Object.getPrototypeOf(P);
+    if (!proto.__arkaneNoWeapon) {
+      const orig = proto._getButtons;
+      proto._getButtons = async function (...args) { const b = await orig.apply(this, args); return (b ?? []).filter((x) => !x?._isWeaponSet); };
+      proto.__arkaneNoWeapon = true;
+    }
+    rxPatched = true;
+    try { ui.ARGON.refresh?.(); } catch { /* ignore */ }
+    return true;
+  };
+  if (tryPatch()) return;
+  let n = 0; const t = setInterval(() => { if (tryPatch() || ++n > 120) clearInterval(t); }, 1000);
+  Hooks.on("controlToken", () => setTimeout(tryPatch, 300));
+}
 let disHook = false;
 function hookArgonDisengage() {
   if (disHook) return; disHook = true;
@@ -469,6 +583,10 @@ function hookArgonDisengage() {
     try {
       const t = ev.target?.closest?.(".extended-combat-hud .action-element, .extended-combat-hud .feature-element"); if (!t) return;
       const title = (t.querySelector(".action-element-title, .feature-element-title")?.textContent ?? "").trim();
+      if (/^(ผลัก|Shove)$/i.test(title)) {   // Argon's own Shove tile only shows rules text: run our Shove (save, push, bump, fall)
+        if (!canvas.tokens?.controlled?.[0]) return;
+        ev.stopPropagation(); ev.preventDefault(); shove("push"); return;
+      }
       if (!/^(ถอยหนี|Disengage)$/i.test(title)) return;
       const me = canvas.tokens?.controlled?.[0]?.document; const c = me && cbtOf(me.id);
       if (!c || game.combat?.combatant?.id !== c.id) return;     // not in combat / not your turn: leave Argon's normal chat card alone
@@ -525,6 +643,12 @@ function startBigAsk() {
 }
 let lastCa = 0;
 function hookCombatFeats() {
+  Hooks.on("dnd5e.preUseActivity", (activity) => {   // Unarmed Strike -> Shove (dnd5e 2024 activity): run our Shove instead
+    if (/^(shove|ผลัก)/i.test(String(activity?.name ?? "").trim()) && !activity?.item?.getFlag?.(MOD, "combatAction")) {
+      if (Date.now() - lastCa > 600) { lastCa = Date.now(); setTimeout(() => Promise.resolve(shove("push")).catch((e) => console.warn(MOD, "shove", e)), 0); }
+      return false;
+    }
+  });
   Hooks.on("dnd5e.preUseActivity", (activity) => {
     const key = activity?.item?.getFlag?.(MOD, "combatAction");
     const f = COMBAT_FEATS.find((x) => x.key === key) ?? LEGACY_FEATS.find((x) => x.key === key);
@@ -540,6 +664,7 @@ function hookCombatFeats() {
   const addFeats = () => { if (game.user.isGM) ensureCombatFeats().then((n) => n && ui.notifications.info(`ใส่ปุ่มต่อสู้ (ขว้างน้ำมัน/ผลัก/ถอยตัว/โจมตีสวน/Ready) ให้ตัวละคร ${n} รายการ`)).catch((e) => console.warn(MOD, "ensureCombatFeats", e)); };
   if (game.ready) setTimeout(addFeats, 1500); else Hooks.once("ready", addFeats);
   try { startBigAsk(); hookArgonDisengage(); hookDriverClass(); } catch (e) { console.warn(MOD, "big ask button", e); }
+  try { hideReactionWeapon(); } catch (e) { console.warn(MOD, "reaction weapon", e); }
   // players: top up the "ขอทอยเช็ค" button on their own character if the GM has not added it yet (waits for the GM first to avoid duplicates)
   const addAsk = async () => {
     if (game.user.isGM) return;

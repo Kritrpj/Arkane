@@ -343,29 +343,44 @@ const rectGap = (a, b) => {   // gap between two token rectangles, in pixels
   return Math.hypot(Math.max(0, bx0 - ax1, ax0 - bx1), Math.max(0, by0 - ay1, ay0 - by1));
 };
 async function dmg(actor, n) { try { if (actor?.applyDamage) await actor.applyDamage(n); else await actor?.update({ "system.attributes.hp.value": Math.max(0, (actor.system.attributes.hp.value ?? 0) - n) }); } catch (e) { console.warn(MOD, "ram damage", e); } }
-async function applyRam({ scene, vt: vtId, tt: ttId, hit, damage, recoil, user }) {
-  const sc = game.scenes.get(scene), vt = sc?.tokens.get(vtId), tt = sc?.tokens.get(ttId);
+async function applyRam({ scene, vt: vtId, tt: ttId, drv: drvId, hit, damage, recoil, saved, dc, saveTotal, user }) {
+  const sc = game.scenes.get(scene), vt = sc?.tokens.get(vtId), tt = sc?.tokens.get(ttId), drv = sc?.tokens.get(drvId);
   if (!vt || !tt) return;
   const u = game.users.get(user);
   if (!u?.isGM && !vt.actor?.testUserPermission(u, "OWNER")) return;   // only someone who controls the vehicle may ram with it
-  if (recoil) await dmg(vt.actor, recoil);
-  if (!hit) return;
-  await dmg(tt.actor, damage);
-  // shove: 2 squares away from the ram (1 square for a vehicle), stopping at walls
-  const g = gs(vt), c = (t) => ({ x: t.x + t.width * g / 2, y: t.y + t.height * g / 2 });
-  const a = c(vt), b = c(tt), len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, steps = isVehicle(tt) ? 1 : 2;
-  let nx = tt.x, ny = tt.y;
-  for (let i = 1; i <= steps; i++) {
-    const tx = Math.round((tt.x + ux * g * i) / (g / 2)) * (g / 2), ty = Math.round((tt.y + uy * g * i) / (g / 2)) * (g / 2);
-    let blocked = false;
-    try { blocked = CONFIG.Canvas.polygonBackends.move.testCollision({ x: nx + tt.width * g / 2, y: ny + tt.height * g / 2 }, { x: tx + tt.width * g / 2, y: ty + tt.height * g / 2 }, { type: "move", mode: "any" }); } catch { blocked = false; }
-    if (blocked) break;
-    nx = tx; ny = ty;
+  const A = await import("./arena.js?v=11");
+  const E = foundry.utils.escapeHTML, lines = [];
+  // the driver's Action for this turn (combat only)
+  const cbt = game.combat?.started ? game.combat.combatants.find((c) => c.tokenId === drvId || c.tokenId === vtId) : null;
+  if (cbt) { await cbt.setFlag(MOD, "act", true); lines.push(`ใช้ <b>Action</b> ของ ${E(drv?.name ?? vt.name)} แล้วในเทิร์นนี้`); }
+  if (recoil) { await dmg(vt.actor, recoil); A.float(vt, `-${recoil} รถ`, "bad"); lines.push(`${E(vt.name)} กระแทกกลับ เสียหาย <b>${recoil}</b>`); }
+  if (!hit) { A.float(tt, "พลาด!", "miss"); lines.unshift(`<b>พลาด</b> ไม่โดน ${E(tt.name)}`); }
+  else {
+    await dmg(tt.actor, damage); A.float(tt, `-${damage}`, "hit");
+    lines.unshift(`<b>โดน!</b> ${E(tt.name)} เจ็บ <b>${damage}</b>`);
+    if (isVehicle(tt)) {
+      // another vehicle: no save, shoved back 1 square, riders carried along
+      const g = gs(vt), c = (t) => ({ x: t.x + t.width * g / 2, y: t.y + t.height * g / 2 });
+      const a = c(vt), b = c(tt), len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const nx = Math.round((tt.x + (b.x - a.x) / len * g) / (g / 2)) * (g / 2), ny = Math.round((tt.y + (b.y - a.y) / len * g) / (g / 2)) * (g / 2);
+      let blocked = false;
+      try { blocked = A.wallBetween(sc, b, { x: b.x + (nx - tt.x), y: b.y + (ny - tt.y) }); } catch { blocked = false; }
+      if (!blocked) { await tt.update({ x: nx, y: ny }, { arkaneRide: true }); await syncRiders(tt, tt.rotation ?? 0); lines.push(`${E(tt.name)} ถูกดันถอย 5 ฟุต`); }
+    } else if (saved) {
+      lines.push(`เซฟ DEX <b>${saveTotal}</b> (DC ${dc}) <b>ผ่าน</b> · กระโดดหลบทัน ไม่ล้ม ไม่กระเด็น`);
+      A.float(tt, "เซฟผ่าน!", "good");
+    } else {
+      lines.push(`เซฟ DEX <b>${saveTotal}</b> (DC ${dc}) <b>พลาด</b> · กระเด็นแล้วล้ม`);
+      lines.push(...await A.gmPush(sc, tt, A.dirFrom(A.rectOf(vt), A.rectOf(tt), sc), 2, { prone: true }));
+    }
   }
-  if (nx !== tt.x || ny !== tt.y) { await tt.update({ x: nx, y: ny }, { arkaneRide: true }); if (isVehicle(tt)) await syncRiders(tt, tt.rotation ?? 0); }
-  if (!isVehicle(tt)) { try { await tt.actor?.toggleStatusEffect?.("prone", { active: true }); } catch {} }
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ token: drv ?? vt }), content: `<div class="rw-card"><div class="rw-title">${E(vt.name)} พุ่งชน ${E(tt.name)}</div>${lines.join("<br>")}</div>` });
 }
+// wait until a roll's result is on screen (Dice So Nice animation, or a short pause) before anything moves
+const waitRoll = async (msg) => {
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  try { if (game.dice3d && msg?.id) await Promise.race([game.dice3d.waitFor3DAnimationByMessageID(msg.id), nap(6000)]); else await nap(700); } catch { /* ignore */ }
+};
 export async function ram() {
   let vt = canvas.tokens.controlled[0]?.document;
   if (!vt) return ui.notifications.warn("เลือกรถหรือคนขับก่อน");
@@ -379,14 +394,31 @@ export async function ram() {
   const tt = [...game.user.targets][0]?.document;
   if (!tt || tt.id === vt.id) return ui.notifications.warn("เล็งเป้า (กด T ที่เป้า) ก่อนกดพุ่งชน");
   if (rectGap(vt, tt) > gs(vt) * 2.01) return ui.notifications.warn("เป้าไกลเกินไป: ต้องอยู่ติดรถ (ห่างไม่เกิน 2 ช่อง)");
+  // Action economy (combat only): it must be the driver's turn and the Action must still be unused
+  if (game.combat?.started) {
+    const cbt = game.combat.combatants.find((c) => c.tokenId === drv.id || c.tokenId === vt.id);
+    if (cbt?.getFlag(MOD, "act")) return ui.notifications.warn(`${drv.name} ใช้ Action ไปแล้วในเทิร์นนี้`);
+    const cur = game.combat.combatant;
+    if (!game.user.isGM && cur && cur.tokenId !== drv.id && cur.tokenId !== vt.id) return ui.notifications.warn("พุ่งชนได้เฉพาะในเทิร์นของคนขับ");
+  }
   const a = drv.actor, dex = a.system.abilities?.dex?.mod ?? 0, prof = a.system.attributes?.prof ?? 2;
   const tdef = vehicleDef(tt), ac = Number(tt.actor?.system.attributes?.ac?.value) || tdef?.ac || 10;
   const roll = await new Roll("1d20 + @d + @p", { d: dex, p: prof }).evaluate();
   const hit = roll.total >= ac || roll.dice[0].total === 20, miss1 = roll.dice[0].total === 1;
   const dRoll = hit ? await new Roll(isVehicle(tt) ? "3d6" : "2d6").evaluate() : null;
   const recoil = hit ? (isVehicle(tt) ? Math.floor(dRoll.total / 2) : Math.ceil(dRoll.total / 3)) : (miss1 ? 5 : 0);
-  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ token: drv }), flavor: `<b>${foundry.utils.escapeHTML(vt.name)}</b> พุ่งชน <b>${foundry.utils.escapeHTML(tt.name)}</b> (AC ${ac}) ${hit ? `· <b>โดน</b> ดาเมจ ${dRoll.total} + ผลักถอย` : "· พลาด"}${recoil ? ` · รถกระแทกกลับเสียหาย ${recoil}` : ""}` });
-  const d = { t: "ram", scene: vt.parent.id, vt: vt.id, tt: tt.id, hit, damage: dRoll?.total ?? 0, recoil, user: game.user.id };
+  const E = foundry.utils.escapeHTML;
+  await waitRoll(await roll.toMessage({ speaker: ChatMessage.getSpeaker({ token: drv }), flavor: `<b>${E(vt.name)}</b> พุ่งชน <b>${E(tt.name)}</b> · ทอยโจมตี (DEX + Proficiency) เทียบ AC ${ac} → ${hit ? "<b>โดน</b>" : "พลาด"}` }));
+  if (dRoll) await waitRoll(await dRoll.toMessage({ speaker: ChatMessage.getSpeaker({ token: drv }), flavor: `ดาเมจพุ่งชน (${isVehicle(tt) ? "3d6 ใส่รถ" : "2d6"}) Bludgeoning` }));
+  // the target tries to jump clear: DEX save vs 8 + driver DEX + proficiency (people only, not vehicles)
+  let saved = false, saveTotal = null; const dc = 8 + dex + prof;
+  if (hit && !isVehicle(tt) && tt.actor) {
+    const sm = (() => { const x = tt.actor.system?.abilities?.dex; const v = typeof x?.save === "object" ? x.save?.value : x?.save; return Number(v ?? x?.mod ?? 0) || 0; })();
+    const sv = await new Roll("1d20 + @m", { m: sm }).evaluate();
+    saveTotal = sv.total; saved = sv.total >= dc;
+    await waitRoll(await sv.toMessage({ speaker: ChatMessage.getSpeaker({ token: tt }), flavor: `${E(tt.name)} กระโดดหลบรถ · เซฟ DEX DC ${dc} → ${saved ? "ผ่าน (ไม่ล้ม ไม่กระเด็น)" : "พลาด (กระเด็น 10 ฟุตแล้วล้ม)"}` }));
+  }
+  const d = { t: "ram", scene: vt.parent.id, vt: vt.id, tt: tt.id, drv: drv.id, hit, damage: dRoll?.total ?? 0, recoil, saved, dc, saveTotal, user: game.user.id };
   if (gm()) applyRam(d); else if (game.users.activeGM) game.socket.emit(SOCK, d); else ui.notifications.warn("ไม่มี GM ออนไลน์ ระบบไม่ลดเลือดและไม่ผลักให้");
 }
 

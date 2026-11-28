@@ -71,12 +71,14 @@ export function computeCover(src, tgt) {
     const hits = lines.filter((p) => segHitsRect(ac, p, r)).length;
     if (hits >= 3 && r.val > val) { val = r.val; why = r.name.replace(/^ที่กำบัง\s*(3\/4)?\s*:?\s*/, "") || "สิ่งของ"; }
   }
-  if (val < 2) {
+  if (val < 5) {   // creatures in the way = half cover; props (arena.js, flag "prop") = half or three-quarters
     for (const t of canvas.tokens.placeables) {
       if (t === src || t === tgt || t.document.hidden) continue;
       if ((t.actor?.system?.attributes?.hp?.value ?? 1) <= 0) continue;
-      const r = tokenRect(t, 6);
-      if (segHitsRect(ac, tgt.center, r)) { val = 2; why = t.name; break; }
+      const prop = t.actor?.getFlag?.(MOD, "prop"), pv = prop?.cover === "three" ? 5 : 2;
+      if (pv <= val) continue;
+      const r = tokenRect(t, prop ? 2 : 6);
+      if (segHitsRect(ac, tgt.center, r)) { val = pv; why = t.name; if (val >= 5) break; }
     }
   }
   return { val, label: val ? NAMES[val] : "", why };
@@ -116,29 +118,4 @@ function coverHook(config) {
 export function registerCover() {
   // registered after the range/disadvantage hook, so "out of range" still wins
   Hooks.once("ready", () => { for (const h of ["dnd5e.preRollAttack", "dnd5e.preRollAttackV2"]) Hooks.on(h, coverHook); });
-}
-
-// ---------- cover objects in the bar scenes (tables = half, counter = three-quarters)
-const BAR = [
-  ["ที่กำบัง 3/4: เคาน์เตอร์บาร์", 22, 4.5, 0.8, 6],
-  ["ที่กำบัง: โต๊ะเล่นไพ่", 23.75, 10.25, 1, 1], ["ที่กำบัง: โต๊ะกลาง", 24.25, 5.75, 1, 1], ["ที่กำบัง: โต๊ะฮาร์วีย์", 26.25, 7.75, 1, 1],
-  ["ที่กำบัง: โต๊ะหน้าเวที", 27.75, 6.25, 1, 1], ["ที่กำบัง: โต๊ะอาเธอร์", 31.75, 7.75, 1, 1], ["ที่กำบัง: โต๊ะข้างอาเธอร์", 29.75, 8.25, 1, 1],
-  ["ที่กำบัง: โต๊ะคนแปลกหน้า", 28.75, 10.25, 1, 1], ["ที่กำบัง: ซุ้มนั่ง", 23, 3, 3, 1]
-];
-const SCENES = [["Chapter 1: บาร์ The Rusty Wand (2 ชั้น)", 0], ["Chapter 1: บาร์ The Rusty Wand ชั้นใต้ดิน", -19]];
-export async function addBarCover(quiet = true) {
-  if (!game.user.isGM) return 0;
-  let made = 0;
-  for (const [sceneName, dx] of SCENES) {
-    const sc = game.scenes.getName(sceneName);
-    if (!sc) continue;
-    const add = BAR.filter(([n]) => !sc.regions.getName(n)).map(([name, x, y, w, h]) => ({
-      name, color: name.includes("3/4") ? "#2f6f9f" : "#5f9fcf",
-      shapes: [{ type: "rectangle", x: (x + dx) * G, y: y * G, width: w * G, height: h * G, rotation: 0, hole: false }]
-    }));
-    if (!add.length) continue;
-    try { await sc.createEmbeddedDocuments("Region", add); made += add.length; } catch (e) { console.warn(MOD, "cover regions", sceneName, e); }
-  }
-  if (!quiet || made) ui.notifications.info(`เพิ่มที่กำบังในฉากบาร์ ${made} จุด (โต๊ะ = ครึ่งตัว, เคาน์เตอร์ = สามในสี่)`);
-  return made;
 }

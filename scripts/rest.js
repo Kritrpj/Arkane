@@ -1,5 +1,5 @@
 // GM button: rest the whole party (short / long) with a centre-screen notice
-import { banner } from "./stealth.js?v=21";
+import { banner } from "./stealth.js?v=22";
 const MOD = "arkane-1920s", SOCK = `module.${MOD}`;
 const pcs = () => game.actors.filter((a) => a.type === "character" && (a.hasPlayerOwner || a.getFlag(MOD, "pc") || /ผู้เล่น|player/i.test(a.folder?.name ?? "")));
 const ownerOf = (a) => [...game.users].find((u) => u.active && !u.isGM && a.testUserPermission(u, "OWNER"));

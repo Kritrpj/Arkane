@@ -1,5 +1,5 @@
 // Stealth (Hide) and stealing (pickpocket from NPCs, GM approves)
-import { takeCopy, removeFrom } from "./bag.js?v=21";
+import { takeCopy, removeFrom } from "./bag.js?v=22";
 const MOD = "arkane-1920s", SOCK = `module.${MOD}`;
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 const num = (x) => Number(x) || 0;

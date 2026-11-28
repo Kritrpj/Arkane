@@ -1,7 +1,7 @@
 // Movement limit in combat. Foundry and the D&D system only show a ruler; nothing stops a token walking farther than its speed.
 // On a player's own turn the distance walked is added up; a move past the speed is refused. Out of turn players cannot move combatants.
 // The GM is never restricted. A driver moving a vehicle uses the vehicle's speed (feet per turn). "Dash" doubles the allowance.
-import { vehicleDef, driverToken } from "./vehicle.js?v=23";
+import { vehicleDef, driverToken } from "./vehicle.js?v=35";
 const MOD = "arkane-1920s";
 const STOP = ["paralyzed", "unconscious", "stunned", "petrified", "restrained", "grappled", "incapacitated"];
 const on = () => game.settings.get(MOD, "moveLimit");
