@@ -1,0 +1,1668 @@
+{
+  "meta": {
+    "schema": "perry.character/1.1",
+    "units": "cm,deg",
+    "axes": "origin=floor between feet; +y up; +z forward; +x character-left",
+    "H_cm": 168.0,
+    "head_units": 7.5,
+    "h_cm": 22.4,
+    "total_height_with_cap_heels_cm": 180,
+    "confidence_legend": {
+      "S": "from source file",
+      "D": "designed parameter (adjustable)",
+      "Q": "confirm against ref image"
+    },
+    "sources": [
+      "perry_ref_sheet_clean.png",
+      "perry_ref_sheet_labeled.png",
+      "perry_character_ref_and_icon_patch.md v3.1",
+      "Perry_DM_Master_Dossier v8.2"
+    ],
+    "decisions": [
+      "trousers (not skirt) under coat [user, 2026-11-22]",
+      "A-pose alpha=20 deg confirmed [user]",
+      "undressed anatomy not described; base layer = gray tank + shorts [user agreed]",
+      "props/skills/weapons live in perry_gameplay.json"
+    ],
+    "note": "perry_skills.json v2.1 lists age 20; dossier and this file use 17 -- reconcile."
+  },
+  "identity": {
+    "name": "Perry Doofenshmirtz",
+    "age": 17,
+    "sex": "female",
+    "species": "Half-Elf (mechanics: Elf, High Elf lineage)",
+    "class_": "Warlock (Archfey, Pact of the Blade)",
+    "background": "Charlatan (Skilled)",
+    "setting": "1920s noir fantasy + Lovecraftian undertones"
+  },
+  "personality": {
+    "source": "Dossier v8.2 sec.1-2",
+    "traits": [
+      "stubborn / defiant (showed no fear at Hadar ritual)",
+      "forces a cheerful front around friends",
+      "deceptive by training (Charlatan), lies to Norm to slip out",
+      "secretive: hides Hadar hunger from the party",
+      "curious: researches ancient texts"
+    ],
+    "default_expression": "neutral-serious",
+    "acting_notes": "posture upright, chin slightly lowered, gaze direct; smirk only for bluffing"
+  },
+  "body": {
+    "segments": {
+      "upper_arm_cm": 31.25,
+      "forearm_cm": 24.53,
+      "hand_cm": 18.14,
+      "thigh_cm": 41.16,
+      "foot_cm": 25.2
+    },
+    "biacromial_width_cm": 33.6,
+    "hip_joint_spacing_cm": 15.96,
+    "landmarks": {
+      "vertex": {
+        "y_over_H": 1.0,
+        "y_cm": 168.0
+      },
+      "eye_line": {
+        "y_over_H": 0.9333,
+        "y_cm": 156.8
+      },
+      "menton": {
+        "y_over_H": 0.8667,
+        "y_cm": 145.6
+      },
+      "c7": {
+        "y_over_H": 0.84,
+        "y_cm": 141.12
+      },
+      "acromion": {
+        "y_over_H": 0.815,
+        "y_cm": 136.92
+      },
+      "glenohumeral": {
+        "y_over_H": 0.8,
+        "y_cm": 134.4
+      },
+      "waist": {
+        "y_over_H": 0.62,
+        "y_cm": 104.16
+      },
+      "hip_joint": {
+        "y_over_H": 0.53,
+        "y_cm": 89.04
+      },
+      "crotch": {
+        "y_over_H": 0.47,
+        "y_cm": 78.96
+      },
+      "knee": {
+        "y_over_H": 0.285,
+        "y_cm": 47.88
+      },
+      "ankle": {
+        "y_over_H": 0.039,
+        "y_cm": 6.55
+      }
+    },
+    "proportion_formulas": {
+      "h": "H/7.5",
+      "upper_arm": "0.186H",
+      "forearm": "0.146H",
+      "hand": "0.108H",
+      "thigh": "0.245H",
+      "foot": "0.150H",
+      "biacromial": "0.200H",
+      "elbow_to_fingertip": "forearm+hand"
+    },
+    "derived": {
+      "elbow_to_fingertip_cm": 42.67,
+      "arm_span_cm": 181.44,
+      "leg_ratio": 0.53
+    },
+    "base_layer": {
+      "top": "fitted gray tank #6b6b70",
+      "bottom": "gray shorts #55555a",
+      "feet": "barefoot",
+      "pose": "A-pose alpha=20"
+    },
+    "heels": {
+      "heel_height_cm": 8,
+      "sole_len_cm": 17,
+      "ankle_plantarflex_deg": 25.2
+    }
+  },
+  "skeleton": {
+    "a_pose_alpha_deg": 20,
+    "joints": [
+      {
+        "name": "Root",
+        "parent": null,
+        "rest_a_pose_cm": [
+          0,
+          0,
+          0
+        ],
+        "rom_deg": null,
+        "note": ""
+      },
+      {
+        "name": "Hips",
+        "parent": "Root",
+        "rest_a_pose_cm": [
+          0,
+          89.04,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -45,
+            25
+          ],
+          "y": [
+            -30,
+            30
+          ],
+          "z": [
+            -25,
+            25
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Spine",
+        "parent": "Hips",
+        "rest_a_pose_cm": [
+          0,
+          100.8,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -25,
+            45
+          ],
+          "y": [
+            -20,
+            20
+          ],
+          "z": [
+            -20,
+            20
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Chest",
+        "parent": "Spine",
+        "rest_a_pose_cm": [
+          0,
+          117.6,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -10,
+            25
+          ],
+          "y": [
+            -20,
+            20
+          ],
+          "z": [
+            -15,
+            15
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "UpperChest",
+        "parent": "Chest",
+        "rest_a_pose_cm": [
+          0,
+          129.36,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -5,
+            15
+          ],
+          "y": [
+            -15,
+            15
+          ],
+          "z": [
+            -10,
+            10
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Neck",
+        "parent": "UpperChest",
+        "rest_a_pose_cm": [
+          0,
+          141.12,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -55,
+            45
+          ],
+          "y": [
+            -70,
+            70
+          ],
+          "z": [
+            -40,
+            40
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Head",
+        "parent": "Neck",
+        "rest_a_pose_cm": [
+          0,
+          152.04,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -25,
+            25
+          ],
+          "y": [
+            -35,
+            35
+          ],
+          "z": [
+            -20,
+            20
+          ]
+        },
+        "note": "atlanto-occipital pivot"
+      },
+      {
+        "name": "Jaw",
+        "parent": "Head",
+        "rest_a_pose_cm": [
+          0,
+          150.36,
+          1.5
+        ],
+        "rom_deg": {
+          "x": [
+            0,
+            30
+          ],
+          "y": [
+            -8,
+            8
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Eye_L",
+        "parent": "Head",
+        "rest_a_pose_cm": [
+          3.05,
+          156.8,
+          7.5
+        ],
+        "rom_deg": {
+          "x": [
+            -35,
+            30
+          ],
+          "y": [
+            -40,
+            40
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": "eyeball diameter 2.4 cm"
+      },
+      {
+        "name": "Shoulder_L",
+        "parent": "UpperChest",
+        "rest_a_pose_cm": [
+          2.0,
+          138.6,
+          1.5
+        ],
+        "rom_deg": {
+          "x": [
+            -10,
+            10
+          ],
+          "y": [
+            -5,
+            5
+          ],
+          "z": [
+            -10,
+            30
+          ]
+        },
+        "note": "clavicle"
+      },
+      {
+        "name": "UpperArm_L",
+        "parent": "Shoulder_L",
+        "rest_a_pose_cm": [
+          15.5,
+          134.4,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -60,
+            180
+          ],
+          "y": [
+            -90,
+            70
+          ],
+          "z": [
+            -30,
+            180
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "LowerArm_L",
+        "parent": "UpperArm_L",
+        "rest_a_pose_cm": [
+          26.19,
+          105.03,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            0,
+            145
+          ],
+          "y": [
+            -80,
+            80
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Hand_L",
+        "parent": "LowerArm_L",
+        "rest_a_pose_cm": [
+          34.58,
+          81.98,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -70,
+            80
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            -20,
+            30
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "UpperLeg_L",
+        "parent": "Hips",
+        "rest_a_pose_cm": [
+          8.0,
+          89.04,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -20,
+            120
+          ],
+          "y": [
+            -45,
+            40
+          ],
+          "z": [
+            -30,
+            45
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "LowerLeg_L",
+        "parent": "UpperLeg_L",
+        "rest_a_pose_cm": [
+          8.6,
+          47.88,
+          0.5
+        ],
+        "rom_deg": {
+          "x": [
+            0,
+            140
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Foot_L",
+        "parent": "LowerLeg_L",
+        "rest_a_pose_cm": [
+          8.0,
+          6.55,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -20,
+            50
+          ],
+          "y": [
+            -15,
+            35
+          ],
+          "z": [
+            -15,
+            35
+          ]
+        },
+        "note": "ankle; in 8 cm heels rests plantarflexed ~25 deg"
+      },
+      {
+        "name": "Toes_L",
+        "parent": "Foot_L",
+        "rest_a_pose_cm": [
+          8.0,
+          0.0,
+          13.0
+        ],
+        "rom_deg": {
+          "x": [
+            -40,
+            60
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Ear_L_base",
+        "parent": "Head",
+        "rest_a_pose_cm": [
+          7.6,
+          154.3,
+          0
+        ],
+        "rom_deg": null,
+        "note": "elf ear lobe"
+      },
+      {
+        "name": "Ear_L_tip",
+        "parent": "Ear_L_base",
+        "rest_a_pose_cm": [
+          12.8,
+          161.7,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -15,
+            15
+          ],
+          "y": [
+            -10,
+            10
+          ],
+          "z": [
+            -20,
+            20
+          ]
+        },
+        "note": "tip 2.7 cm above brow line"
+      },
+      {
+        "name": "Eye_R",
+        "parent": "Head",
+        "rest_a_pose_cm": [
+          -3.05,
+          156.8,
+          7.5
+        ],
+        "rom_deg": {
+          "x": [
+            -35,
+            30
+          ],
+          "y": [
+            -40,
+            40
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": "eyeball diameter 2.4 cm"
+      },
+      {
+        "name": "Shoulder_R",
+        "parent": "UpperChest",
+        "rest_a_pose_cm": [
+          -2.0,
+          138.6,
+          1.5
+        ],
+        "rom_deg": {
+          "x": [
+            -10,
+            10
+          ],
+          "y": [
+            -5,
+            5
+          ],
+          "z": [
+            -10,
+            30
+          ]
+        },
+        "note": "clavicle"
+      },
+      {
+        "name": "UpperArm_R",
+        "parent": "Shoulder_R",
+        "rest_a_pose_cm": [
+          -15.5,
+          134.4,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -60,
+            180
+          ],
+          "y": [
+            -90,
+            70
+          ],
+          "z": [
+            -30,
+            180
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "LowerArm_R",
+        "parent": "UpperArm_R",
+        "rest_a_pose_cm": [
+          -26.19,
+          105.03,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            0,
+            145
+          ],
+          "y": [
+            -80,
+            80
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Hand_R",
+        "parent": "LowerArm_R",
+        "rest_a_pose_cm": [
+          -34.58,
+          81.98,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -70,
+            80
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            -20,
+            30
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "UpperLeg_R",
+        "parent": "Hips",
+        "rest_a_pose_cm": [
+          -8.0,
+          89.04,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -20,
+            120
+          ],
+          "y": [
+            -45,
+            40
+          ],
+          "z": [
+            -30,
+            45
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "LowerLeg_R",
+        "parent": "UpperLeg_R",
+        "rest_a_pose_cm": [
+          -8.6,
+          47.88,
+          0.5
+        ],
+        "rom_deg": {
+          "x": [
+            0,
+            140
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Foot_R",
+        "parent": "LowerLeg_R",
+        "rest_a_pose_cm": [
+          -8.0,
+          6.55,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -20,
+            50
+          ],
+          "y": [
+            -15,
+            35
+          ],
+          "z": [
+            -15,
+            35
+          ]
+        },
+        "note": "ankle; in 8 cm heels rests plantarflexed ~25 deg"
+      },
+      {
+        "name": "Toes_R",
+        "parent": "Foot_R",
+        "rest_a_pose_cm": [
+          -8.0,
+          0.0,
+          13.0
+        ],
+        "rom_deg": {
+          "x": [
+            -40,
+            60
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            0,
+            0
+          ]
+        },
+        "note": ""
+      },
+      {
+        "name": "Ear_R_base",
+        "parent": "Head",
+        "rest_a_pose_cm": [
+          -7.6,
+          154.3,
+          0
+        ],
+        "rom_deg": null,
+        "note": "elf ear lobe"
+      },
+      {
+        "name": "Ear_R_tip",
+        "parent": "Ear_R_base",
+        "rest_a_pose_cm": [
+          -12.8,
+          161.7,
+          0
+        ],
+        "rom_deg": {
+          "x": [
+            -15,
+            15
+          ],
+          "y": [
+            -10,
+            10
+          ],
+          "z": [
+            -20,
+            20
+          ]
+        },
+        "note": "tip 2.7 cm above brow line"
+      }
+    ],
+    "fingers": {
+      "thumb": {
+        "total_len_cm": 6.17,
+        "base_offset_in_hand_cm": {
+          "lateral": 4.2,
+          "along": 3.0
+        },
+        "bones": [
+          {
+            "joint": "thumb_1",
+            "len_cm": 3.08,
+            "rom_flex_deg": [
+              -10,
+              50
+            ]
+          },
+          {
+            "joint": "thumb_2",
+            "len_cm": 1.85,
+            "rom_flex_deg": [
+              0,
+              70
+            ]
+          },
+          {
+            "joint": "thumb_3",
+            "len_cm": 1.23,
+            "rom_flex_deg": [
+              0,
+              80
+            ]
+          }
+        ],
+        "abduction_deg": [
+          0,
+          50
+        ]
+      },
+      "index": {
+        "total_len_cm": 7.07,
+        "base_offset_in_hand_cm": {
+          "lateral": 2.7,
+          "along": 10.34
+        },
+        "bones": [
+          {
+            "joint": "index_1",
+            "len_cm": 3.25,
+            "rom_flex_deg": [
+              0,
+              90
+            ]
+          },
+          {
+            "joint": "index_2",
+            "len_cm": 1.98,
+            "rom_flex_deg": [
+              0,
+              110
+            ]
+          },
+          {
+            "joint": "index_3",
+            "len_cm": 1.84,
+            "rom_flex_deg": [
+              0,
+              80
+            ]
+          }
+        ],
+        "abduction_deg": [
+          -20,
+          20
+        ]
+      },
+      "middle": {
+        "total_len_cm": 7.8,
+        "base_offset_in_hand_cm": {
+          "lateral": 0.9,
+          "along": 10.34
+        },
+        "bones": [
+          {
+            "joint": "middle_1",
+            "len_cm": 3.59,
+            "rom_flex_deg": [
+              0,
+              90
+            ]
+          },
+          {
+            "joint": "middle_2",
+            "len_cm": 2.18,
+            "rom_flex_deg": [
+              0,
+              110
+            ]
+          },
+          {
+            "joint": "middle_3",
+            "len_cm": 2.03,
+            "rom_flex_deg": [
+              0,
+              80
+            ]
+          }
+        ],
+        "abduction_deg": [
+          -20,
+          20
+        ]
+      },
+      "ring": {
+        "total_len_cm": 7.26,
+        "base_offset_in_hand_cm": {
+          "lateral": -0.9,
+          "along": 10.34
+        },
+        "bones": [
+          {
+            "joint": "ring_1",
+            "len_cm": 3.34,
+            "rom_flex_deg": [
+              0,
+              90
+            ]
+          },
+          {
+            "joint": "ring_2",
+            "len_cm": 2.03,
+            "rom_flex_deg": [
+              0,
+              110
+            ]
+          },
+          {
+            "joint": "ring_3",
+            "len_cm": 1.89,
+            "rom_flex_deg": [
+              0,
+              80
+            ]
+          }
+        ],
+        "abduction_deg": [
+          -20,
+          20
+        ]
+      },
+      "pinky": {
+        "total_len_cm": 5.62,
+        "base_offset_in_hand_cm": {
+          "lateral": -2.7,
+          "along": 10.34
+        },
+        "bones": [
+          {
+            "joint": "pinky_1",
+            "len_cm": 2.59,
+            "rom_flex_deg": [
+              0,
+              90
+            ]
+          },
+          {
+            "joint": "pinky_2",
+            "len_cm": 1.57,
+            "rom_flex_deg": [
+              0,
+              110
+            ]
+          },
+          {
+            "joint": "pinky_3",
+            "len_cm": 1.46,
+            "rom_flex_deg": [
+              0,
+              80
+            ]
+          }
+        ],
+        "abduction_deg": [
+          -20,
+          20
+        ]
+      }
+    },
+    "sockets": {
+      "hand_R_grip": {
+        "parent": "Hand_R",
+        "offset_along_hand_cm": 8.16,
+        "rest_a_pose": {
+          "x": -37.37,
+          "y": 74.31,
+          "z": 0.0
+        },
+        "note": "palm centre; wand/pact weapon attach here"
+      },
+      "hand_L_grip": {
+        "parent": "Hand_L",
+        "offset_along_hand_cm": 8.16,
+        "rest_a_pose": {
+          "x": 37.37,
+          "y": 74.31,
+          "z": 0.0
+        },
+        "note": "off-hand / casting gesture"
+      },
+      "belt_hook_L": {
+        "parent": "Spine",
+        "rest_a_pose": {
+          "x": 11.0,
+          "y": 100.8,
+          "z": 4.0
+        },
+        "note": "gold chain attach (left hip)"
+      },
+      "chain_charm": {
+        "parent": "belt_hook_L",
+        "catenary": {
+          "span_cm": 14,
+          "length_cm": 18,
+          "a_cm": 5.55,
+          "sag_cm": 5.0
+        },
+        "pendant_cm": 3.0
+      },
+      "cap_anchor": {
+        "parent": "Head",
+        "rest": {
+          "x": 0,
+          "y": 169.0,
+          "z": 0
+        },
+        "note": "cap sits 4 cm above vertex incl. crown"
+      },
+      "casting_origin_wand_tip": {
+        "parent": "hand_R_grip",
+        "note": "beam origin = wand tip; see gameplay file for geometry"
+      }
+    },
+    "secondary_chains": [
+      {
+        "name": "hair_back",
+        "count": 8,
+        "segments": 6,
+        "seg_len_cm": 15.53,
+        "stiffness": 0.35,
+        "damping": 0.6,
+        "gravity": 1.0,
+        "collider": "UpperChest,Neck"
+      },
+      {
+        "name": "hair_front",
+        "count": 4,
+        "segments": 4,
+        "seg_len_cm": 4.0,
+        "stiffness": 0.5,
+        "damping": 0.7,
+        "gravity": 0.8
+      },
+      {
+        "name": "coat_hem",
+        "count": 12,
+        "segments": 3,
+        "seg_len_cm": 7.0,
+        "stiffness": 0.25,
+        "damping": 0.5,
+        "gravity": 1.2,
+        "collider": "Foot,LowerLeg,UpperLeg"
+      },
+      {
+        "name": "cape_shoulder",
+        "count": 6,
+        "segments": 3,
+        "seg_len_cm": 8.0,
+        "stiffness": 0.3,
+        "damping": 0.5,
+        "gravity": 1.0
+      },
+      {
+        "name": "gold_chain",
+        "count": 1,
+        "segments": 6,
+        "seg_len_cm": 3.0,
+        "stiffness": 0.1,
+        "damping": 0.3,
+        "gravity": 1.2
+      }
+    ],
+    "pose_presets": {
+      "A_pose": {
+        "alpha_deg": 20
+      },
+      "T_pose": {
+        "alpha_deg": 90
+      },
+      "relaxed": {
+        "alpha_deg": 8,
+        "elbow_flex_deg": 10
+      }
+    },
+    "arm_alpha_sweep": [
+      {
+        "alpha_deg": 0,
+        "elbow_xy": [
+          15.5,
+          103.15
+        ],
+        "wrist_xy": [
+          15.5,
+          78.62
+        ],
+        "fingertip_xy": [
+          15.5,
+          60.48
+        ]
+      },
+      {
+        "alpha_deg": 10,
+        "elbow_xy": [
+          20.93,
+          103.62
+        ],
+        "wrist_xy": [
+          25.19,
+          79.47
+        ],
+        "fingertip_xy": [
+          28.34,
+          61.6
+        ]
+      },
+      {
+        "alpha_deg": 20,
+        "elbow_xy": [
+          26.19,
+          105.03
+        ],
+        "wrist_xy": [
+          34.58,
+          81.98
+        ],
+        "fingertip_xy": [
+          40.78,
+          64.94
+        ]
+      },
+      {
+        "alpha_deg": 30,
+        "elbow_xy": [
+          31.12,
+          107.34
+        ],
+        "wrist_xy": [
+          43.39,
+          86.09
+        ],
+        "fingertip_xy": [
+          52.46,
+          70.38
+        ]
+      },
+      {
+        "alpha_deg": 40,
+        "elbow_xy": [
+          35.59,
+          110.46
+        ],
+        "wrist_xy": [
+          51.35,
+          91.67
+        ],
+        "fingertip_xy": [
+          63.01,
+          77.77
+        ]
+      },
+      {
+        "alpha_deg": 50,
+        "elbow_xy": [
+          39.44,
+          114.31
+        ],
+        "wrist_xy": [
+          58.23,
+          98.55
+        ],
+        "fingertip_xy": [
+          72.13,
+          86.89
+        ]
+      },
+      {
+        "alpha_deg": 60,
+        "elbow_xy": [
+          42.56,
+          118.78
+        ],
+        "wrist_xy": [
+          63.81,
+          106.51
+        ],
+        "fingertip_xy": [
+          79.52,
+          97.44
+        ]
+      },
+      {
+        "alpha_deg": 70,
+        "elbow_xy": [
+          44.87,
+          123.71
+        ],
+        "wrist_xy": [
+          67.92,
+          115.32
+        ],
+        "fingertip_xy": [
+          84.96,
+          109.12
+        ]
+      },
+      {
+        "alpha_deg": 80,
+        "elbow_xy": [
+          46.28,
+          128.97
+        ],
+        "wrist_xy": [
+          70.43,
+          124.71
+        ],
+        "fingertip_xy": [
+          88.3,
+          121.56
+        ]
+      },
+      {
+        "alpha_deg": 90,
+        "elbow_xy": [
+          46.75,
+          134.4
+        ],
+        "wrist_xy": [
+          71.28,
+          134.4
+        ],
+        "fingertip_xy": [
+          89.42,
+          134.4
+        ]
+      }
+    ],
+    "fk_formula": "P_next = P + L*(sin(alpha), -cos(alpha)); shoulder=(15.5,134.4)"
+  },
+  "face": {
+    "geometry": {
+      "head_height_cm": 22.4,
+      "cranial_breadth_cm": 15.23,
+      "head_depth_cm": 18.37,
+      "face_height_cm": 19.71,
+      "face_third_cm": 6.57,
+      "bizygomatic_cm": 13.89,
+      "eye_width_cm": 2.78,
+      "ipd_cm": 6.11,
+      "eye_scale_k": 1.1,
+      "iris_diameter_mm": 12.8,
+      "jaw_angle_deg": 120
+    },
+    "eyes": {
+      "iris": "#b3262b",
+      "limbal": "#3a0c10",
+      "pupil": "#000000",
+      "lid_openness_default": 0.75,
+      "lashes": "long dense",
+      "catchlight": "1 upper-left"
+    },
+    "ears": {
+      "length_cm": 8.96,
+      "width_cm": 3.81,
+      "elf_factor": 1.43,
+      "tilt_back_deg": 15,
+      "tip_lateral_deg": 35,
+      "tip_above_brow_cm": 2.7,
+      "piercings": "gold: helix studs >=2 (Q) + lobe drop chain 4-6 cm"
+    },
+    "hair": {
+      "color": "#2b1d18",
+      "highlight": "#5a3a32",
+      "length_vertical_cm": 63.84,
+      "wave": {
+        "A_cm": 1.5,
+        "lambda_cm": 6.0,
+        "arc_ratio": 1.46
+      },
+      "strand_len_cm": 93.21,
+      "style": "waist-length messy wavy, centre part, strands fall over face",
+      "ear_exposure": "ears always exposed"
+    },
+    "skin": {
+      "base": "#e9d0bd",
+      "shadow": "#c99f8e",
+      "roughness": 0.5,
+      "subsurface": "#c46a5a",
+      "freckles": false
+    },
+    "lips": "#b86a63",
+    "blendshapes": {
+      "standard": "ARKit-52",
+      "names": [
+        "browDownLeft",
+        "browDownRight",
+        "browInnerUp",
+        "browOuterUpLeft",
+        "browOuterUpRight",
+        "cheekPuff",
+        "cheekSquintLeft",
+        "cheekSquintRight",
+        "eyeBlinkLeft",
+        "eyeBlinkRight",
+        "eyeLookDownLeft",
+        "eyeLookDownRight",
+        "eyeLookInLeft",
+        "eyeLookInRight",
+        "eyeLookOutLeft",
+        "eyeLookOutRight",
+        "eyeLookUpLeft",
+        "eyeLookUpRight",
+        "eyeSquintLeft",
+        "eyeSquintRight",
+        "eyeWideLeft",
+        "eyeWideRight",
+        "jawForward",
+        "jawLeft",
+        "jawOpen",
+        "jawRight",
+        "mouthClose",
+        "mouthDimpleLeft",
+        "mouthDimpleRight",
+        "mouthFrownLeft",
+        "mouthFrownRight",
+        "mouthFunnel",
+        "mouthLeft",
+        "mouthLowerDownLeft",
+        "mouthLowerDownRight",
+        "mouthPressLeft",
+        "mouthPressRight",
+        "mouthPucker",
+        "mouthRight",
+        "mouthRollLower",
+        "mouthRollUpper",
+        "mouthShrugLower",
+        "mouthShrugUpper",
+        "mouthSmileLeft",
+        "mouthSmileRight",
+        "mouthStretchLeft",
+        "mouthStretchRight",
+        "mouthUpperUpLeft",
+        "mouthUpperUpRight",
+        "noseSneerLeft",
+        "noseSneerRight",
+        "tongueOut"
+      ],
+      "presets": {
+        "neutral": {
+          "eyeBlinkLeft": 0.25,
+          "eyeBlinkRight": 0.25,
+          "mouthClose": 0.1
+        },
+        "serious": {
+          "browDownLeft": 0.5,
+          "browDownRight": 0.5,
+          "eyeSquintLeft": 0.2,
+          "eyeSquintRight": 0.2,
+          "mouthPressLeft": 0.3,
+          "mouthPressRight": 0.3,
+          "eyeBlinkLeft": 0.15,
+          "eyeBlinkRight": 0.15
+        },
+        "slight_smirk": {
+          "mouthSmileLeft": 0.35,
+          "mouthDimpleLeft": 0.2,
+          "cheekSquintLeft": 0.15,
+          "eyeBlinkLeft": 0.25,
+          "eyeBlinkRight": 0.25
+        },
+        "eyes_closed": {
+          "eyeBlinkLeft": 1.0,
+          "eyeBlinkRight": 1.0
+        },
+        "tired": {
+          "eyeBlinkLeft": 0.5,
+          "eyeBlinkRight": 0.5,
+          "browInnerUp": 0.1,
+          "mouthFrownLeft": 0.1,
+          "mouthFrownRight": 0.1
+        }
+      },
+      "facs": {
+        "neutral": "AU43~0.25",
+        "serious": "AU4+AU7",
+        "slight_smirk": "AU12(L)0.3+AU14",
+        "eyes_closed": "AU43=1.0",
+        "tired": "AU43=0.5"
+      }
+    }
+  },
+  "outfit": {
+    "layers": [
+      {
+        "id": "shirt",
+        "color": "#e8e2d8",
+        "offset_cm": 0.3,
+        "note": "white collar"
+      },
+      {
+        "id": "vest",
+        "color": "#1c1715",
+        "offset_cm": 0.8
+      },
+      {
+        "id": "tie",
+        "color": "#0b0a0c",
+        "width_cm": 5.5
+      },
+      {
+        "id": "trousers",
+        "color": "#1c1715",
+        "fit": "tapered straight, mid-rise",
+        "offset_cm": {
+          "thigh": 0.5,
+          "ankle": 0.8
+        },
+        "tucked_into_boots": true,
+        "decision": "user 2026-11-22"
+      },
+      {
+        "id": "coat",
+        "color": "#3d302c",
+        "accent": "#5a3a32",
+        "type": "double-breasted trench, cape shoulders, asymmetric layered hem",
+        "offset_cm": {
+          "chest": 2.0,
+          "cape_extra": 1.5
+        },
+        "width_at_shoulders_cm": 44,
+        "cape_hem_y_cm": 107.52,
+        "hem": {
+          "mean_over_H": 0.12,
+          "a1_over_H": 0.025,
+          "a2_over_H": 0.02,
+          "phi1_deg": 180,
+          "formula": "h(phi)=hbar+a1*cos(phi-phi1)+a2*cos(2(phi-phi2))"
+        },
+        "flare_ratio": 3.0,
+        "buttons": {
+          "color": "#b08a4a",
+          "diameter_cm": 2.0,
+          "rows": "2 (Q)"
+        }
+      },
+      {
+        "id": "belt",
+        "color": "#1a1210",
+        "width_cm": 3.5,
+        "buckle_cm": [
+          4,
+          4
+        ]
+      },
+      {
+        "id": "chain",
+        "color": "#b08a4a",
+        "attach": "belt_hook_L"
+      },
+      {
+        "id": "gloves",
+        "color": "#0b0a0c",
+        "type": "smooth leather, 1 wrist strap + buckle"
+      },
+      {
+        "id": "boots",
+        "color": "#1a1210",
+        "heel_cm": 8,
+        "shaft_top_y_cm": 36.96,
+        "laces": "front",
+        "buckle_straps": "2-3 side (Q)"
+      },
+      {
+        "id": "cap",
+        "color": "#0b0a0c",
+        "type": "flat peaked cap",
+        "band_circumference_cm": 56,
+        "crown_diameter_cm": 24,
+        "crown_height_cm": 7,
+        "peak_cm": 5,
+        "badge": {
+          "diameter_cm": 3,
+          "design": "star/web in circle",
+          "metal": "#b08a4a",
+          "height_above_band_cm": 3.5
+        }
+      }
+    ],
+    "materials": {
+      "cloth": {
+        "roughness": 0.85,
+        "pattern": "tone-on-tone faint copper scroll"
+      },
+      "leather": {
+        "roughness": 0.35,
+        "gloss": "soft"
+      },
+      "gold": {
+        "metallic": 1.0,
+        "roughness": 0.3,
+        "color": "#b08a4a"
+      },
+      "copper": {
+        "metallic": 1.0,
+        "roughness": 0.35,
+        "color": "#a8643a"
+      }
+    }
+  },
+  "palette": {
+    "ink": "#0b0a0c",
+    "near_black_brown": "#1c1715",
+    "dark_brown": "#3d302c",
+    "brown": "#5a3a32",
+    "blood_red": "#8c2a2a",
+    "beige": "#c9b5a6",
+    "pale_skin": "#e9d0bd",
+    "gold": "#b08a4a",
+    "copper": "#a8643a",
+    "accent": {
+      "fey": [
+        "#8a6fd0",
+        "#d9b45a"
+      ],
+      "hadar": [
+        "#b3262b",
+        "#0b0a0c"
+      ],
+      "life_drain": [
+        "#5fcf6a",
+        "#0b0a0c"
+      ],
+      "ward": [
+        "#e9f2f5",
+        "#8fb5c0"
+      ]
+    },
+    "note": "hex estimated from swatches (Q): eyedrop to confirm"
+  },
+  "states": {
+    "stage_rule": "1 if S>=7; 2 if S>=4; 3 if S>=1; 4 if S==0",
+    "kappa": "clamp((7-S)/6,0,1)",
+    "veil": "clamp((S-1)/9,0,1)",
+    "stages": {
+      "1": {
+        "eyes": "red + purple-gold sheen 0.35*veil"
+      },
+      "2": {
+        "eyes": "red cracks coverage kappa",
+        "extras": "faint shadow flicker/whisper overlay"
+      },
+      "3": {
+        "eyes": "#2a0608 red-black",
+        "neck_veins": 0.8,
+        "cold_breath": true,
+        "props": "none (no wand/sword)"
+      },
+      "4": {
+        "note": "DM defined (Manifestation table)"
+      }
+    },
+    "hunger": {
+      "satiated": "skin lerp(pale,#e4b8a6,0.15)",
+      "hungry_starving": "skin lerp(pale,#d9d3d0,0.2), blink 0.5"
+    }
+  },
+  "camera": {
+    "turnaround_azimuth_deg": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "low_elev_deg": -15,
+    "high_elev_deg": 30,
+    "framing": "H_frame=1.15*H_total",
+    "focal_mm": 85,
+    "sensor_v_mm": 36,
+    "phi_v_deg": 23.9,
+    "distance_cm": 489.0
+  },
+  "qa": {
+    "checks": [
+      {
+        "id": "head_units",
+        "range": [
+          7.2,
+          7.8
+        ],
+        "w": 0.25
+      },
+      {
+        "id": "hair_end_y_over_H",
+        "range": [
+          0.58,
+          0.66
+        ],
+        "w": 0.15
+      },
+      {
+        "id": "cap_is_peaked_not_beret",
+        "type": "bool",
+        "w": 0.25
+      },
+      {
+        "id": "iris_hue_deg",
+        "range": [
+          350,
+          10
+        ],
+        "w": 0.15
+      },
+      {
+        "id": "single_accent_color",
+        "type": "bool",
+        "w": 0.2
+      }
+    ],
+    "accept": "Q>=0.80"
+  },
+  "exports": {
+    "note": "gameplay file references these via $ref",
+    "paths": [
+      "/body/segments",
+      "/skeleton/sockets",
+      "/palette/accent",
+      "/skeleton/a_pose_alpha_deg"
+    ]
+  }
+}
